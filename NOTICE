@@ -1,0 +1,12 @@
+LSF-WebManage
+Copyright 2026 LostBoxArt
+
+Originally developed as an internal LSF administration console.
+
+Third-party components are distributed under their own licenses; see
+THIRD-PARTY-NOTICES.md for the bundled runtime components.
+
+IBM, IBM Spectrum LSF and IBM Spectrum Scale are trademarks or registered
+trademarks of International Business Machines Corporation. This project is
+not affiliated with, endorsed by, or sponsored by IBM. Other product names
+are trademarks of their respective owners.

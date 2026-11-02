@@ -1,0 +1,136 @@
+import express from 'express';
+import session from 'express-session';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import config from './config/server.config.js';
+
+const require = createRequire(import.meta.url);
+
+// Import middleware
+import { securityHeaders } from './middleware/security.middleware.js';
+import { errorHandler, staticFileErrorHandler } from './middleware/error.middleware.js';
+
+// Import routes
+import authRoutes from './api/routes/auth.js';
+import commandRoutes from './api/routes/commands.js';
+import logRoutes from './api/routes/logs.js';
+import healthRoutes from './api/routes/health.js';
+import infrastructureRoutes from './api/routes/infrastructure.js';
+import inventoryRoutes from './api/routes/inventory.js';
+import hwStateRoutes from './api/routes/hwState.js';
+import reportsRoutes from './api/routes/reports.js';
+import towerRoutes from './api/routes/tower.js';
+import zabbixRoutes from './api/routes/zabbix.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distPath = config.static.path;
+
+const app = express();
+
+// Only trust forwarded headers when explicitly deployed behind a proxy.
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY));
+}
+
+// Configure session store (default MemoryStore unless overridden)
+let sessionStore;
+if (config.session?.store?.type === 'sqlite') {
+  try {
+    const connectSqlite3 = require('connect-sqlite3');
+    const SQLiteStore = connectSqlite3(session);
+    const storeDir = config.session.store.dir || path.join(process.cwd(), 'data');
+    const storeDb = config.session.store.db || 'sessions.sqlite';
+    const storeTable = config.session.store.table || 'sessions';
+
+    // Ensure the directory exists for the SQLite DB
+    fs.mkdirSync(storeDir, { recursive: true });
+
+    sessionStore = new SQLiteStore({
+      dir: storeDir,
+      db: storeDb,
+      table: storeTable
+    });
+  } catch (error) {
+    console.warn('Session store setup failed, falling back to MemoryStore:', error?.message || error);
+  }
+}
+
+// Add session middleware before other middleware
+const sessionConfig = { ...config.session };
+delete sessionConfig.store;
+if (sessionStore) {
+  sessionConfig.store = sessionStore;
+}
+if (!sessionConfig.secret || sessionConfig.secret.length < 32 || sessionConfig.secret.startsWith('replace-with')) {
+  throw new Error('SESSION_SECRET must be at least 32 random characters (see .env.example)');
+}
+app.use(session(sessionConfig));
+
+// Apply security headers
+app.use(securityHeaders);
+
+// Parse JSON requests
+app.use(express.json());
+
+// Error handling for static files
+app.use(staticFileErrorHandler);
+
+// Serve static files with proper error handling
+app.use(express.static(distPath, {
+  ...config.static.options,
+  setHeaders: (res, filePath) => {
+    const normalizedPath = filePath.replace(/\\/g, '/');
+
+    // Never cache HTML shell to avoid stale bundle references after deploys.
+    if (normalizedPath.endsWith('/index.html') || normalizedPath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+
+    // Fingerprinted assets are safe to cache aggressively.
+    if (normalizedPath.includes('/assets/')) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+
+    // Set proper MIME types for JavaScript files
+    if (filePath.endsWith('.js')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=UTF-8');
+    } else if (filePath.endsWith('.mjs')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=UTF-8');
+    }
+  }
+}));
+
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api', infrastructureRoutes);
+app.use('/api', inventoryRoutes);
+app.use('/api', hwStateRoutes);
+app.use('/api', commandRoutes);
+app.use('/api/logs', logRoutes);
+app.use('/api/health', healthRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/tower', towerRoutes);
+app.use('/api/zabbix', zabbixRoutes);
+
+// Add catch-all route AFTER static files
+app.get('*', (req, res, next) => {
+  // Don't serve index.html for API routes or actual files
+  if (req.url.startsWith('/api') || req.url.includes('.')) {
+    return next();
+  }
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+// Global error handler
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+app.use(errorHandler);
+
+export default app; 

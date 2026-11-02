@@ -1,0 +1,29 @@
+[Unit]
+StartLimitIntervalSec=300
+StartLimitBurst=3
+Description=LSF WebManage service
+Documentation=file:///opt/lsf-webmanage/README.md
+After=network.target
+
+[Service]
+EnvironmentFile=-/opt/lsf-webmanage/.env
+Type=simple
+User=webmanage
+Group=webmanage
+WorkingDirectory=/opt/lsf-webmanage
+StateDirectory=lsf-webmanage
+LogsDirectory=lsf-webmanage
+ExecStart=/usr/bin/node src/server/index.js
+Restart=on-failure
+RestartSec=10
+UMask=0077
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=LSF_ENVDIR=/usr/share/lsf/conf
+# Add your LSF bin directory to PATH if bjobs/bhosts are not on the default path
+# Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/opt/lsf/10.1/linux3.10-glibc2.17-x86_64/bin
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+
+
+[Install]
+WantedBy=multi-user.target

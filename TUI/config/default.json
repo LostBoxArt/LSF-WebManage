@@ -1,0 +1,10 @@
+{
+  "apiEndpoint": "http://localhost:3001/api/execute",
+  "logFile": "/opt/lsf-webmanage/logs/manage.log",
+  "certificatePath": "",
+  "refreshInterval": 5000,
+  "format": "text",
+  "colors": true,
+  "debug": false,
+  "rejectUnauthorized": false
+} 
