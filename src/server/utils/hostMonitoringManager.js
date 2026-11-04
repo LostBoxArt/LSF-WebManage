@@ -515,9 +515,7 @@ export class HostMonitoringManager {
     const payload = {
       extra_vars: {
         target_host: fullHostname,
-        callback_url: config.tower.callbackToken
-          ? `${config.tower.callbackUrl}${config.tower.callbackUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(config.tower.callbackToken)}`
-          : config.tower.callbackUrl
+        callback_url: config.tower.callbackUrl
       }
     };
 

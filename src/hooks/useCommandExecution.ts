@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { executeCommand as executeApiCommand } from '../server/api';
+import { executeCommand as executeApiCommand } from '../lib/api';
 import { useToast } from '../components/Toast/ToastContext';
-import { AuthService } from '../server/auth';
+import { AuthService } from '../lib/auth';
 
 interface CommandExecutionState {
   output: string;

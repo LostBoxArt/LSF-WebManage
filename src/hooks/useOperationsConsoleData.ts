@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildHostRows, parseGpfsHealthOutput } from '../lib/operations';
-import { executeCommand } from '../server/api';
+import { executeCommand } from '../lib/api';
 import type { LogEntry } from '../types/history';
 import type {
   ClosedHostsResponse,

@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    testTimeout: 15000,
     setupFiles: ['./tests/setup/test.setup.js'],
     include: ['tests/**/*.test.{js,jsx,ts,tsx}'],
     coverage: {
@@ -19,8 +20,8 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
       thresholds: {
-        lines: 40,
-        statements: 40,
+        lines: 42,
+        statements: 42,
         functions: 35,
         branches: 35
       },

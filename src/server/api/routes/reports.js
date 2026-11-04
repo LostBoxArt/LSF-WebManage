@@ -21,14 +21,6 @@ import { updateLabCache, shouldDoDailyLabCacheUpdate, LAB_CACHE_FILE } from '../
 
 const router = express.Router();
 
-/**
- * Simple test route to verify router is working
- * Public test endpoint (no auth required)
- */
-router.get('/test', (req, res) => {
-  res.json({ message: 'Reports router is working!', timestamp: new Date().toISOString() });
-});
-
 // Reports expose per-user/lab data and trigger expensive generation, so they
 // require a session (or a trusted TUI client). /test stays public.
 router.use(requireAuth);
@@ -40,8 +32,9 @@ router.use(requireAuth);
 router.get('/weekly/:period?', async (req, res) => {
   try {
     const { period } = req.params;
-    const { force_refresh } = req.query;
-    const forceRefresh = force_refresh === 'true';
+    // GET must not trigger writes (cross-site navigations would); use the
+    // POST /generate endpoint for forced regeneration.
+    const forceRefresh = false;
     
     let weekDate = new Date();
     
@@ -90,8 +83,9 @@ router.get('/weekly/:period?', async (req, res) => {
 router.get('/monthly/:period?', async (req, res) => {
   try {
     const { period } = req.params;
-    const { force_refresh } = req.query;
-    const forceRefresh = force_refresh === 'true';
+    // GET must not trigger writes (cross-site navigations would); use the
+    // POST /generate endpoint for forced regeneration.
+    const forceRefresh = false;
     
     let monthDate = new Date();
     

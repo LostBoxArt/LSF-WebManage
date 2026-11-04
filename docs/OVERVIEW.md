@@ -70,7 +70,7 @@ LSF-WebManage is a comprehensive web-based interface for managing and monitoring
 ### Authentication & Security
 - ✅ LDAP integration with `ADMIN_GROUP` group requirement
 - ✅ Local admin fallback for emergency access
-- ✅ Session-based authentication with configurable timeouts
+- ✅ Session-based authentication with `SESSION_MAX_AGE_MS` (default 24 hours)
 - ✅ API key authentication for external integrations (Zabbix)
 
 ### Host Operations
@@ -145,7 +145,7 @@ LSF-WebManage/
 
 ### October 2025 - Monitoring System Fixes
 - **Critical Fix**: Changed to monitor **running jobs only** (RUN column), not total jobs
-- **Timeout Update**: Increased from 24 hours to 2 weeks (matching max cluster job runtime)
+
 - **Timeout Handler**: Now completes monitoring if host reaches 0 jobs during timeout
 - **Force Restart**: Added capability to restart stuck monitoring sessions
 

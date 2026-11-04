@@ -182,7 +182,6 @@ graph TD
 ```javascript
 MONITORING_TIMEOUT = 14 * 24 * 60 * 60 * 1000;  // 2 weeks
 MONITORING_CHECK_INTERVAL = 60000;              // 60 seconds
-MAX_MONITORING_SESSIONS = 100;                  // Concurrent sessions
 ```
 
 ### Tower Reboot Recovery

@@ -96,9 +96,7 @@ router.get('/notifications', requireAuth, (req, res) => {
  */
 router.post('/tower/callback', (req, res, next) => {
   const expectedToken = config.tower?.callbackToken;
-  const providedToken = typeof req.get('x-callback-token') === 'string' && req.get('x-callback-token')
-    ? req.get('x-callback-token')
-    : (typeof req.query.token === 'string' ? req.query.token : '');
+  const providedToken = typeof req.get('x-callback-token') === 'string' ? req.get('x-callback-token') : '';
 
   if (!config.tower?.enabled) {
     return res.status(503).json({ error: 'Tower integration is disabled' });

@@ -144,6 +144,13 @@ Zabbix Alert → API Call → Close Host → Monitor Jobs →
 - Reopen delay after reboot callback: default 6 minutes (configurable)
 - Monitoring timeout: `MONITORING_TIMEOUT_MS` (default 14 days); no fixed callback timer
 
+## 0. Enable the integration
+
+Set `ZABBIX_ENABLED=true` and `ZABBIX_API_KEY` in `.env`; without the flag the
+`/api/zabbix/*` endpoints answer 503. `ZABBIX_REQUIRE_HOST_SELF` defaults to
+`true` (the request must come from the monitored host); set it to `false` when a
+central Zabbix server calls the API.
+
 ## 📝 Zabbix Webhook Setup
 
 **Media Type (Webhook):**

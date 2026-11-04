@@ -59,7 +59,7 @@ LSF-WebManage uses a modern full-stack architecture with React + TypeScript on t
 - **Build Tool**: Vite 6.4
 - **Styling**: Tailwind CSS 3.4 with custom enterprise theme
 - **State Management**: React Hooks (useState, useEffect, useCallback, useRef)
-- **HTTP Client**: browser `fetch` through `src/server/api.ts`
+- **HTTP Client**: browser `fetch` through `src/lib/api.ts`
 - **UI Libraries**:
   - Radix UI (Dialog)
   - Lucide React (icons)
@@ -429,7 +429,6 @@ Per-host monitoring for maintenance operations:
 ```javascript
 MONITORING_TIMEOUT = 14 * 24 * 60 * 60 * 1000;  // 2 weeks
 MONITORING_CHECK_INTERVAL = 60000;              // 60 seconds
-MAX_MONITORING_SESSIONS = 100;
 ```
 
 ### Notification System

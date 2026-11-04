@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { executeCommand } from '../../src/server/api.ts';
+import { executeCommand } from '../../src/lib/api.ts';
 
 describe('frontend API client', () => {
   beforeEach(() => {

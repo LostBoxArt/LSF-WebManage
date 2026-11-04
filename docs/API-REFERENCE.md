@@ -280,16 +280,16 @@ Get GPU status across all GPU-enabled hosts via parallel SSH queries.
       {
         "gpu_id": "0",
         "utilization_percent": "95",
-        "memory_used_mb": "8192",
-        "memory_free_mb": "2048",
-        "memory_total_mb": "10240"
+        "memory_used_mb": 8192,
+        "memory_free_mb": 2048,
+        "total_memory_mb": 10240
       },
       {
         "gpu_id": "1",
         "utilization_percent": "0",
-        "memory_used_mb": "0",
-        "memory_free_mb": "10240",
-        "memory_total_mb": "10240"
+        "memory_used_mb": 0,
+        "memory_free_mb": 10240,
+        "total_memory_mb": 10240
       }
     ]
   }
@@ -615,9 +615,13 @@ Get status of background host availability monitoring.
 **Success Response** (200):
 ```json
 {
-  "running": true,
+  "active": true,
   "interval": 300000,
-  "lastCheck": "2026-01-15T14:30:00.000Z"
+  "lastUnavailableCount": 2,
+  "lastUnavailableHosts": ["node024", "node031"],
+  "availabilityMonitor": { "active": true, "interval": 300000 },
+  "monitoringManager": { "active": 0, "running": true, "checkInterval": 60000 },
+  "sessions": []
 }
 ```
 
@@ -1418,38 +1422,14 @@ const online = await isHostOnline('node072');
 // Returns: boolean
 ```
 
-#### `getHostDetails(hostname)`
-Get detailed information including admin comments.
+#### `getHostStatus(hostname)`
 
-```javascript
-const details = await getHostDetails('node072');
-// Returns: full text output from bhosts -l
-```
+Returns normalized host status (`getHostStatus` in `src/server/utils/lsfCommands.js`).
 
-#### `getHostMemoryInfo(hosts)`
-Get memory information for hosts.
+#### `queryBjobs(options)`
 
-```javascript
-const memInfo = await getHostMemoryInfo(['node072', 'node073']);
-// Returns: [{ hostname, total_mem, available_mem, ... }]
-```
+Typed wrapper over `bjobs -json`; pass `{ user, state, fields }` to filter.
 
-#### `getUserJobStats()`
-Get aggregated job statistics by user.
-
-```javascript
-const stats = await getUserJobStats();
-// Returns: { username: { total, running, pending }, ... }
-console.log(`User alice: ${stats.alice.running} running jobs`);
-```
-
-#### `getUserJobs(username, options)`
-Get jobs for a specific user.
-
-```javascript
-const jobs = await getUserJobs('alice', { state: 'run' });
-// Returns: [{ jobid, user, stat, queue, job_name, ... }]
-```
 
 #### `queryBjobs(options)`
 Low-level bjobs query with full control.

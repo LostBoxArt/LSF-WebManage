@@ -4,12 +4,48 @@ import path from 'path';
 
 // Writes the bcrypt hash into .env; the value never lands in tracked source.
 const envPath = path.join(process.cwd(), '.env');
-const password = process.argv[2];
+const argvPassword = process.argv[2];
 
-if (!password) {
-  console.error('Usage: npm run setup-admin -- <password>');
-  process.exit(1);
-}
+const readPassword = async () => {
+  if (argvPassword) {
+    console.warn('Passing the password as an argument exposes it in shell history; prefer piping it on stdin.');
+    return argvPassword;
+  }
+
+  if (process.stdin.isTTY) {
+    return await new Promise((resolve) => {
+      process.stdout.write('Admin password: ');
+      process.stdin.setRawMode(true);
+      let value = '';
+      process.stdin.on('data', (chunk) => {
+        const char = chunk.toString();
+        if (char === '\n' || char === '\r') {
+          process.stdin.setRawMode(false);
+          process.stdin.pause();
+          process.stdout.write('\n');
+          resolve(value);
+        } else if (char === '\u0003') {
+          process.exit(1);
+        } else {
+          value += char;
+        }
+      });
+    });
+  }
+
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+  }
+  const value = Buffer.concat(chunks).toString().trim();
+  if (!value) {
+    console.error('Usage: npm run setup-admin   (or pipe the password on stdin)');
+    process.exit(1);
+  }
+  return value;
+};
+
+const password = await readPassword();
 
 const hash = await bcrypt.hash(password, 10);
 const line = `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=${hash}`;

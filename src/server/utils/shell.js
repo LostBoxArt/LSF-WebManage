@@ -29,12 +29,13 @@ export const executeShellCommand = (command, options = {}) => {
     // Modify commands as needed
     if (command.startsWith('check_jobs')) {
       // For check_jobs, use bjobs command with the new format
-      if (command.includes('-u all')) {
+      const userMatch = command.match(/-u\s+(\S+)/);
+      const requestedUser = userMatch ? userMatch[1] : 'all';
+
+      if (requestedUser === 'all') {
         modifiedCommand = 'bjobs -o "user stat" -u all -noheader | awk \'{ jobs[$1]++; if ($2 == "RUN") running[$1]++; else if ($2 == "PEND") pending[$1]++; } END { printf "%-15s %-7s %-8s %-8s\\n", "USERNAME", "TOTAL", "RUNNING", "PENDING"; for (user in jobs) { printf "%-15s %-7d %-8d %-8d\\n", user, jobs[user], running[user]+0, pending[user]+0; } }\'';
       } else {
-        // Extract username from command (format: check_jobs -u <username>)
-        const userMatch = command.match(/-u\s+(\S+)/);
-        const username = userMatch ? validateUsername(userMatch[1]) : 'all';
+        const username = validateUsername(requestedUser);
         modifiedCommand = `bjobs -o "user stat" -u ${quoteShellArg(username)} -noheader | awk '{ jobs[$1]++; if ($2 == "RUN") running[$1]++; else if ($2 == "PEND") pending[$1]++; } END { printf "%-15s %-7s %-8s %-8s\\n", "USERNAME", "TOTAL", "RUNNING", "PENDING"; for (user in jobs) { printf "%-15s %-7d %-8d %-8d\\n", user, jobs[user], running[user]+0, pending[user]+0; } }'`;
       }
     } else if (command.startsWith('check_host_status')) {

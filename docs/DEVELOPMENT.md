@@ -112,7 +112,7 @@ When changing authenticated UI behavior:
 # Build frontend
 npm run build
 
-# Fix file ownership
+# Build the frontend
 npm run build
 
 # Start production server
@@ -122,7 +122,7 @@ npm start
 **Output**: `dist/` directory contains built assets
 
 **Important build side effects**:
-- `npm run update-browsers` runs Browserslist DB updates and can change `package-lock.json` (`caniuse-lite` version drift).
+- `npx update-browserslist-db@latest` runs Browserslist DB updates and can change `package-lock.json` (`caniuse-lite` version drift).
 - `dist/index.html` asset hash references may change after each build.
 - Treat these as generated artifacts; commit them only when the task explicitly requires build outputs or dependency metadata refresh.
 

@@ -23,7 +23,7 @@ LSF-WebManage integrates with several bash scripts to perform system operations 
 ./check.sh --closed --sort jobs
 ```
 
-### monitor_host.sh
+### monitor_host.sh (standalone helper)
 **Purpose**: Initiate host monitoring
 
 **Function**: Close host(s) and validate initial state before background monitoring
@@ -144,7 +144,7 @@ Total closed hosts found: 3
 ./check.sh --closed --sort jobs
 ```
 
-### monitor_host.sh
+### monitor_host.sh (standalone helper)
 
 Initiates monitoring sessions for maintenance operations.
 
@@ -253,9 +253,7 @@ export const executeShellCommand = (command) => {
   else if (command.startsWith('check_unavailable_hosts')) {
     modifiedCommand = `bhosts -w | grep unavail || echo "No unavailable hosts found"`;
   } 
-  else if (command.startsWith('monitor_host')) {
-    modifiedCommand = `${BASH_DIR}/monitor_host.sh ${command.replace('monitor_host', '')}`;
-  } 
+  // monitor_host uses the structured MONITOR_HOST_STRUCTURED action 
   else if (command.startsWith('manage_gpfs')) {
     // Direct GPFS command mapping...
   }
@@ -270,7 +268,7 @@ export const executeShellCommand = (command) => {
 
 Note:
 - The primary Web and TUI monitor-host flows no longer depend on this string path; they use the structured `MONITOR_HOST_STRUCTURED` API contract.
-- The legacy `monitor_host ...` shell-style command remains supported for backward compatibility and admin scripting.
+- `monitor_host ...` is not a legacy string command: the API only accepts `MONITOR_HOST_STRUCTURED`. `bash/monitor_host.sh` is a standalone administrator helper.
 
 ### GPFS Stream Handling
 

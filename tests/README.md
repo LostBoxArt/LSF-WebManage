@@ -42,7 +42,7 @@ npm run test:ci
 - `src/server/utils/shell.js` shell command mapping and hostname validation.
 - `src/hooks/useCommandExecution.ts` command lifecycle and auth-expiry handling.
 - `src/hooks/useOperationsConsoleData.ts` shared refresh and aggregation behavior.
-- `src/server/api.ts` frontend API request/error contracts.
+- `src/lib/api.ts` frontend API request/error contracts.
 
 ## Release Review
 

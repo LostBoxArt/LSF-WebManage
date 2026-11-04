@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import nodemailer from 'nodemailer';
+import { writeJsonAtomic } from './atomicFile.js';
 import config from '../config/server.config.js';
 import { sendWebhookNotification } from './webhookNotifier.js';
 import notificationConfig from './notificationConfig.js';
@@ -303,7 +304,8 @@ class NotificationService {
       secure: Boolean(emailConfig.secure),
       tls: {
         rejectUnauthorized: !emailConfig.insecureSkipTlsVerify
-      }
+      },
+      requireTLS: !emailConfig.insecureSkipTlsVerify
     };
 
     if (emailConfig.user && emailConfig.pass) {
@@ -413,7 +415,9 @@ class NotificationService {
     try {
       const historyFile = path.join(config.logs.directory, 'notification-history.json');
       const historyObj = Object.fromEntries(this.notificationHistory);
-      fs.writeFileSync(historyFile, JSON.stringify(historyObj, null, 2));
+      writeJsonAtomic(historyFile, historyObj, 0o600).catch((error) => {
+        console.error('Error saving notification history:', error.message);
+      });
     } catch (error) {
       // Use console.error for critical file write errors (circular dependency prevents using logError)
       console.error('Error saving notification history:', error.message);

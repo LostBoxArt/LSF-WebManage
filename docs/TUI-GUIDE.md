@@ -414,46 +414,21 @@ TUI requests include a special header for server-side identification:
 headers: {
   'Content-Type': 'application/json',
   'x-client-type': 'tui',
+  'x-client-token': process.env.TUI_CLIENT_TOKEN,
   'User-Agent': 'LSF-WebManage-TUI/1.0'
 }
 ```
 
-**Server-Side Usage**:
-```javascript
-const isTUI = req.headers['x-client-type'] === 'tui';
-if (isTUI && commandOrPayload.payload.username) {
-  // Use username from payload for TUI attribution
-  userName = commandOrPayload.payload.username;
-}
-```
+`x-client-type` and `x-client-token` must both be present; the token is compared
+in constant time against `TUI_CLIENT_TOKEN` on the server.
 
 ---
 
 ## User Attribution
 
-### Structured Commands
+Host actions are attributed to the authenticated identity. A TUI caller cannot
+choose another operator's name for the audit log.
 
-User attribution embedded in payload:
-
-```javascript
-{
-  actionType: 'OPEN_HOSTS_STRUCTURED',
-  payload: {
-    hosts: ['node800'],
-    username: 'admin'   // Used for logging and notifications
-  }
-}
-```
-
-### Compatibility String Commands
-
-User attribution is embedded only in the remaining string-based compatibility paths:
-
-```javascript
-{
-  command: 'check_closed_hosts --sort jobs'
-}
-```
 
 ---
 
@@ -541,26 +516,10 @@ echo "Closed hosts: $count"
 
 ## Authentication
 
-### Session-Based
+The CLI authenticates with `x-client-type: tui` and `x-client-token: <TUI_CLIENT_TOKEN>`.
+Set the same secret in the server environment. Without `TUI_CLIENT_TOKEN` the
+server ignores the header and answers 401.
 
-TUI uses the same session-based authentication as Web GUI:
-
-1. Login credentials stored in session
-2. Session cookie managed automatically
-3. Auto-logout on session expiration
-
-### Cookie Storage
-
-**Location**: `.cli-cookies.json` (in TUI directory)
-
-**Format**:
-```json
-{
-  "connect.sid": "s%3A..."
-}
-```
-
-**Security**: File permissions restricted to user only
 
 ---
 

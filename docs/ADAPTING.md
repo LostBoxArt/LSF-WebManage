@@ -23,13 +23,17 @@ and how small the change is.
 
 | Assumption | Default | Knob | Workaround |
 | --- | --- | --- | --- |
-| Log directory | `<repo>/data/logs` | `LOG_DIR` | Any writable path. The systemd unit uses `/opt/lsf-webmanage`. |
+| Log directory | `<repo>/data/logs` | `LOG_DIR` | Any writable path. The shipped unit uses `/var/log/lsf-webmanage`. |
 | Data directory (state, reports, caches) | `<repo>/data` | `DATA_DIR` | Move to local disk; do not put it on a clustered filesystem. |
 | Session database | `<repo>/data/sessions.sqlite` | `SESSION_DB_DIR`, `SESSION_DB_NAME` | Must be local disk. |
 | Files created by the service are chowned | none (skipped) | `FILE_OWNER`, `FILE_GROUP` | Set both when the app runs as root and another account consumes the reports; unset means the process user owns everything. |
 | GPFS binaries | `/usr/lpp/mmfs/bin` | `GPFS_BIN_DIR` | Only used for GPFS health/start actions. |
 
 ## 3. LSF and GPFS
+
+GPFS actions run `sudo -n mmhealth` / `sudo -n mmstartup`. Either grant the
+service account passwordless sudo for those two binaries or run the service
+with the rights it needs.
 
 * Requires **IBM Spectrum LSF 10.1+** with JSON output on `bjobs`/`bhosts`/`bqueues`
   (see `docs/LSF-INTEGRATION.md`). Older LSF versions need the JSON wrapper

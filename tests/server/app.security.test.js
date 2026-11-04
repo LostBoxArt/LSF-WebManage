@@ -46,6 +46,14 @@ describe('app security middleware', () => {
     expect(wrong.status).toBe(401);
   });
 
+  it('rejects anonymous access to reports and logs', async () => {
+    const reports = await request(app).get('/api/reports/weekly');
+    const logs = await request(app).get('/api/logs/errors');
+
+    expect(reports.status).toBe(401);
+    expect(logs.status).toBe(401);
+  });
+
   it('accepts a Tower callback carrying the configured token', async () => {
     const response = await request(app)
       .post('/api/health/tower/callback')

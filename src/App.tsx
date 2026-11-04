@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ToastProvider, useToast } from './components/Toast/ToastContext';
 import ManageInterface from './components/operations/OperationsConsole';
-import { logout } from './server/api';
-import { AuthService } from './server/auth';
+import { logout } from './lib/api';
+import { AuthService } from './lib/auth';
 import LoginForm from './components/LoginForm';
 import { appName, appSubtitle } from './config/branding';
 

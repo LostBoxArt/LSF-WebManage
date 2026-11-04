@@ -10,7 +10,7 @@ const Conf = require('conf');
 // Default configuration
 const defaultConfig = {
   apiEndpoint: "http://localhost:3001/api/execute",
-  logFile: "/opt/lsf-webmanage/logs/manage.log",
+  logFile: path.join(os.homedir(), ".lsf-webmanage.log"),
   certificatePath: '', // optional CA bundle for servers using a private CA
   refreshInterval: 5000, // milliseconds
   format: "text", // default output format (text, json, table)

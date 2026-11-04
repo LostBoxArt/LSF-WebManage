@@ -129,14 +129,14 @@ badmin hclose -C "Maintenance reason" node800
 
 **Modern Usage (JavaScript)**:
 ```javascript
-import { getUserJobStats, getUserJobs, queryBjobs } from './utils/lsfCommands.js';
+import { getUserJobStats, queryBjobs } from './utils/lsfCommands.js';
 
 // Get aggregated job stats by user (replaces awk parsing)
 const stats = await getUserJobStats();
 // Returns: { username: { total, running, pending }, ... }
 
 // Get specific user's jobs
-const jobs = await getUserJobs('alice', { state: 'run' });
+const jobs = await queryBjobs({ user: 'alice', state: 'run' });
 
 // Custom query with JSON
 const result = await queryBjobs({ 

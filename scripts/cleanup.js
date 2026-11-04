@@ -39,7 +39,7 @@ async function cleanTempFiles() {
   
   for (const pattern of CLEANUP_PATTERNS) {
     try {
-      const { stdout } = await execAsync(`find . -name "${pattern}" -type f -not -path "./node_modules/*" -not -path "./.git/*"`);
+      const { stdout } = await execAsync(`find . -path "./${pattern}" -type f -not -path "./node_modules/*" -not -path "./.git/*"`);
       const files = stdout.trim().split('\n').filter(f => f);
       
       for (const file of files) {

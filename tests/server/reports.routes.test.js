@@ -157,14 +157,6 @@ const buildReportsApp = async () => {
 };
 
 describe('reports routes', () => {
-  it('responds on /test', async () => {
-    const { app } = await buildReportsApp();
-    const response = await request(app).get('/api/reports/test');
-
-    expect(response.status).toBe(200);
-    expect(response.body.message).toBe('Reports router is working!');
-  });
-
   it('rejects invalid weekly period format', async () => {
     const { app } = await buildReportsApp();
     const response = await request(app).get('/api/reports/weekly/2026-6');

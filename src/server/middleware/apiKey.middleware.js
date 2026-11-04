@@ -57,6 +57,15 @@ export const rateLimitApiKey = (req, res, next) => {
   const apiKey = req.headers['x-api-key'];
   const now = Date.now();
 
+  // Bound the map: drop keys whose last request is outside the window.
+  if (requestCounts.size > 1000) {
+    for (const [oldKey, timestamps] of requestCounts) {
+      if (!timestamps.length || now - timestamps[timestamps.length - 1] > RATE_LIMIT_WINDOW) {
+        requestCounts.delete(oldKey);
+      }
+    }
+  }
+
   if (!requestCounts.has(apiKey)) {
     requestCounts.set(apiKey, []);
   }

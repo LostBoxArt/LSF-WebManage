@@ -200,7 +200,7 @@ Defaults live in `src/config.js`; override them with `-c/--config` or `~/.lsf-we
 ```json
 {
   "apiEndpoint": "http://localhost:3001/api/execute",
-  "logFile": "/opt/lsf-webmanage/logs/manage.log", 
+  "logFile": "", 
   "certificatePath": "",
   "refreshInterval": 5000,
   "format": "text",
@@ -267,7 +267,10 @@ manage --debug list-closed
 **SSL Certificate Issues:**
 ```bash
 # For internal servers, disable SSL verification
-echo '{"rejectUnauthorized": true}' > ~/.lsf-webmanage.json
+# For a self-signed test host only (do not use in production):
+# echo '{"rejectUnauthorized": false}' > ~/.lsf-webmanage.json
+# Prefer configuring a CA bundle instead:
+# echo '{"certificatePath": "/path/to/ca.pem"}' > ~/.lsf-webmanage.json
 ```
 
 ### Permission Issues

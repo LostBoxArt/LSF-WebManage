@@ -496,7 +496,6 @@ ps aux | grep node
 
 **Limit Monitoring Sessions**:
 ```javascript
-const MAX_MONITORING_SESSIONS = 100;  // In hostMonitoringManager.js
 ```
 
 **Restart Server Periodically**:

@@ -53,7 +53,7 @@ export default {
     cookie: {
       secure: String(process.env.COOKIE_SECURE || 'false').toLowerCase() === 'true',
       httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000,
+      maxAge: Number(process.env.SESSION_MAX_AGE_MS) || 24 * 60 * 60 * 1000,
       sameSite: 'lax'
     },
     rolling: true

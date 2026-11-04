@@ -13,7 +13,7 @@ const {
   logoutMock: vi.fn()
 }));
 
-vi.mock('../../src/server/api.ts', () => ({
+vi.mock('../../src/lib/api.ts', () => ({
   executeCommand: executeApiCommandMock
 }));
 
@@ -23,7 +23,7 @@ vi.mock('../../src/components/Toast/ToastContext.tsx', () => ({
   })
 }));
 
-vi.mock('../../src/server/auth.ts', () => ({
+vi.mock('../../src/lib/auth.ts', () => ({
   // The hook constructs AuthService, so the mock must be a real constructor.
   AuthService: class {
     logout = logoutMock;

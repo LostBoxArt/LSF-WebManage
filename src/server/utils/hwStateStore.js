@@ -5,7 +5,7 @@ import { getAllHostsStatus } from './lsfCommands.js';
 import { logError, logWarn } from './logger.js';
 
 const SNAPSHOT_REGEX = /^hw_state_(\d{8}_\d{6})\.json$/;
-const buildHostSnapshotRegex = (host) => new RegExp(`^hw_state_host_${host}_(\\d{8}_\\d{6})\\.json$`);
+const buildHostSnapshotRegex = (host) => new RegExp(`^hw_state_${escapeRegExp(host)}_`, '');
 
 const HEALTH_VALUES = new Set(['ok', 'warning', 'critical', 'unknown', 'offline', 'unmanaged']);
 const POWER_VALUES = new Set(['on', 'off', 'transitioning', 'unknown']);
@@ -14,6 +14,8 @@ const ACCESS_VALUES = new Set(['online', 'offline', 'unmanaged', 'unknown']);
 // Keyed by report directory so a lookup against a different directory can
 // never be served a stale payload from another one.
 const cache = new Map();
+
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // BMC hostname suffix; override with BMC_HOST_SUFFIX when your BMCs use another one.
 const BMC_SUFFIX = process.env.BMC_HOST_SUFFIX ?? '-ilo';

@@ -1010,7 +1010,7 @@ create_default_config() {
 }
 EOF
 
-    if ! chmod 644 "$CONFIG_FILE"; then
+    if ! chmod 600 "$CONFIG_FILE"; then
         log_error "Failed to set permissions on config file"
         exit 1
     fi
