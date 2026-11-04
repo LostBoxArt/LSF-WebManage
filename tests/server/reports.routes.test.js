@@ -117,7 +117,7 @@ const buildReportsApp = async () => {
       currentFile: { exists: true },
       directory: { totalSize: 10, fileCount: 2, path: '/tmp' }
     })),
-    loadReport: vi.fn(async () => null)
+    loadReport: vi.fn(async (name) => (String(name).startsWith('weekly-') ? weeklyUserReport : monthlyUserReport))
   }));
 
   vi.doMock('../../src/server/services/command.service.js', () => ({

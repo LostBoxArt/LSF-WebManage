@@ -52,7 +52,7 @@ LSF-WebManage is a comprehensive web-based interface for managing and monitoring
 
 ### Technology Stack
 - **Frontend**: React 18 + TypeScript + Vite
-- **Backend**: Node.js 20+ with Express.js
+- **Backend**: Node.js 22.12+ with Express.js
 - **Styling**: Tailwind CSS with custom enterprise theme
 - **Authentication**: Session-based with system-account integration
 - **Build System**: Vite with PostCSS and Tailwind
@@ -266,7 +266,7 @@ This documentation is organized by topic for easy navigation:
 
 - **Production URL**: http://localhost:3001
 - **Logs**: `/var/log/lsf-webmanage/manage.log`
-- **Data Directory**: `/opt/lsf-webmanage/data/`
+- **Data Directory**: `/var/lib/lsf-webmanage/`
 - **Email**: `admin@example.com`
 
 ## Version History
@@ -275,5 +275,5 @@ See [CHANGELOG.md](../CHANGELOG.md) for the release history.
 
 ---
 
-**Last Updated**: February 2026  
+**Last Updated**: November 2026  
 **Status**: Alpha

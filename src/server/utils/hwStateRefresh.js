@@ -1,4 +1,4 @@
-import { runReportRefresh, isReportRefreshInFlight } from './reportRefresh.js';
+import { runReportRefresh } from './reportRefresh.js';
 
 export const refreshHwStateReport = (options) =>
   runReportRefresh({ label: 'HW STATE REFRESH', ...options });

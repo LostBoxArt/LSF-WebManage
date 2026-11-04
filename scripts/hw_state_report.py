@@ -523,7 +523,7 @@ def try_collect(label: str, key: str, collector: Any, summary: dict[str, Any]) -
 def write_snapshot(payload: dict[str, Any], out_dir: Path, target_host: str | None) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     if target_host:
-        out_path = out_dir / f"hw_state_host_{target_host}_{utc_now_stamp()}.json"
+        out_path = out_dir / f"hw_state_{target_host}_{utc_now_stamp()}.json"
     else:
         out_path = out_dir / f"hw_state_{utc_now_stamp()}.json"
 

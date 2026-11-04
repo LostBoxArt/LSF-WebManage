@@ -128,7 +128,7 @@ manage check-hosts --sort status
 manage hosts  # alias
 
 # List closed hosts
-manage list-closed --sort hostname
+manage list-closed --sort name
 manage list-closed --sort jobs
 manage lc  # alias
 

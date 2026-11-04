@@ -122,8 +122,9 @@ export const checkHostAvailability = async () => {
  * @returns {boolean} - Whether monitoring was started
  */
 export const startHostMonitoring = (interval = DEFAULT_MONITORING_INTERVAL) => {
-  const safeInterval = Number.isFinite(Number(interval)) && Number(interval) >= 60000
-    ? Number(interval)
+  const requestedInterval = Number(interval);
+  const safeInterval = Number.isFinite(requestedInterval) && requestedInterval >= 60000
+    ? Math.min(requestedInterval, 24 * 60 * 60 * 1000)
     : DEFAULT_MONITORING_INTERVAL;
   interval = safeInterval;
 

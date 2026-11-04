@@ -53,6 +53,9 @@ router.get('/weekly/:period?', async (req, res) => {
         return res.status(400).json({ error: 'Week must be between 01 and 53' });
       }
       weekDate = getIsoWeekDate(year, week);
+      if (getIsoWeekString(weekDate) !== `${year}-W${String(week).padStart(2, '0')}`) {
+        return res.status(400).json({ error: 'Week does not exist in that ISO year' });
+      }
     }
     
     const report = await loadReport(`weekly-${getIsoWeekString(weekDate)}.json`);
@@ -404,7 +407,7 @@ router.post('/update-labs', async (req, res) => {
  * @param {string} type - 'users', 'labs', or 'comprehensive'
  * @returns {string} Clean CSV content optimized for Excel
  */
-const csvCell = (value) => {
+export const csvCell = (value) => {
   const text = String(value ?? '');
   const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return `"${guarded.replace(/"/g, '""')}"`;
@@ -601,13 +604,11 @@ router.get('/export/:reportType/:period/:format', async (req, res) => {
       periodDate = new Date(parseInt(match[1], 10), month - 1, 1);
     }
 
-    // Get the report data
-    let report;
-    if (reportType === 'weekly') {
-      report = await generateWeeklyReport(periodDate, false);
-    } else {
-      report = await generateMonthlyReport(periodDate, false);
-    }
+    // Cache-only: generation happens through the POST endpoints.
+    const periodKey = reportType === 'weekly'
+      ? getIsoWeekString(periodDate)
+      : `${periodDate.getFullYear()}-${String(periodDate.getMonth() + 1).padStart(2, '0')}`;
+    let report = await loadReport(`${reportType}-${periodKey}.json`);
     
     if (!report) {
       return res.status(404).json({ 

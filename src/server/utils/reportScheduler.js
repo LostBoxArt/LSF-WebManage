@@ -7,13 +7,20 @@ import { logError, logInfo } from './logger.js';
  */
 export const createReportScheduler = (label, refresh) => {
   let timer = null;
+  let running = false;
 
   const run = async (config) => {
+    if (running) {
+      return;
+    }
+    running = true;
     try {
       await refresh(config);
       logInfo(`${label} refresh completed`);
     } catch (error) {
       logError(`[${label}] refresh failed:`, error);
+    } finally {
+      running = false;
     }
   };
 

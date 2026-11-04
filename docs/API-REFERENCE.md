@@ -750,7 +750,7 @@ Get recent error logs for external monitoring.
 Other mounted endpoints not detailed above. All require a session unless noted.
 
 - `GET /api/check-queues` — queue status table
-- `POST /api/requeue-host-jobs` — requeue running/pending jobs on a host
+- `POST /api/requeue-host-jobs` — requeue running and suspended jobs on a host
 - `POST /api/host-monitoring/start`, `/stop` — availability monitor control
 - `GET /api/hw-state`, `/api/hw-state/:hostname`, `POST /api/hw-state/refresh`
 - `GET /api/power-usage`, `/api/power-usage/:hostname`
@@ -1147,7 +1147,7 @@ System health check (public).
 
 Tower automation callback endpoint (internal).
 
-**Authentication**: `?token=` matching `TOWER_CALLBACK_TOKEN`, plus application/JSON
+**Authentication**: `X-Callback-Token` header matching `TOWER_CALLBACK_TOKEN`
 
 **Request Body**:
 ```json

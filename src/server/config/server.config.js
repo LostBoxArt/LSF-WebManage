@@ -23,7 +23,8 @@ for (const dir of [dataDir, logDir]) {
 // Scheduler intervals must never collapse into a subprocess storm.
 const intervalMs = (raw, fallback, minimum = 60000) => {
   const value = Number(raw);
-  return Number.isFinite(value) && value >= minimum ? value : fallback;
+  if (!Number.isFinite(value) || value < minimum) return fallback;
+  return Math.min(value, 24 * 60 * 60 * 1000);
 };
 
 export default {

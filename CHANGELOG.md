@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Legacy `/api/execute` commands are matched against strict grammars; internal
   LSF helpers remain trusted, callers cannot reach the shell.
 - A duplicate unauthenticated Tower callback route was removed. The remaining
-  route requires `TOWER_CALLBACK_TOKEN` (header, or query token for Tower).
+  route requires `TOWER_CALLBACK_TOKEN` in the `X-Callback-Token` header.
 - TLS verification is on by default for Tower, SMTP, the TUI and the Python
   collectors; each has an explicit opt-out variable.
 - Data, state and session files are created 0600 in 0700 directories; the Zabbix

@@ -389,7 +389,7 @@ Content-Type: application/json
 
 #### Error Handling
 - **Tower API Failure**: Log error, send notification, keep host closed
-- **Callback Timeout (15 min)**: Send timeout notification, keep host closed
+- **Callback timeout (60 minutes by default, `TOWER_CALLBACK_TIMEOUT_MS`)**: Send timeout notification, keep host closed
 - **Host Reopen Failure**: Log error, send notification for manual intervention
 
 ### State Persistence
