@@ -370,6 +370,34 @@ describe('commands routes', () => {
     expect(executeCommandMock).toHaveBeenCalledWith(payload, 'monitor-user');
   });
 
+  it('rejects legacy commands with shell metacharacters', async () => {
+    const { app, executeCommandMock } = await buildCommandsApp();
+
+    for (const command of ['check_gpu; id', 'open_hosts ; id', 'check_jobs -u all; id', 'check_closed_hosts --sort jobs && id', 'echo hello']) {
+      const response = await request(app)
+        .post('/api/execute')
+        .send({ command });
+
+      expect(response.status).toBe(400);
+    }
+
+    expect(executeCommandMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts the documented legacy commands', async () => {
+    const { app, executeCommandMock } = await buildCommandsApp();
+
+    for (const command of ['check_unavailable_hosts', 'check_jobs -u alice', 'check_closed_hosts --sort name', 'manage_gpfs show_health node001']) {
+      const response = await request(app)
+        .post('/api/execute')
+        .send({ command });
+
+      expect(response.status).toBe(200);
+    }
+
+    expect(executeCommandMock).toHaveBeenCalledTimes(4);
+  });
+
   it('validates GPFS action values for string commands', async () => {
     const { app } = await buildCommandsApp();
     const response = await request(app)

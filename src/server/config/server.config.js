@@ -62,14 +62,18 @@ export default {
     host: process.env.SMTP_HOST || 'localhost',
     port: Number(process.env.SMTP_PORT || 25),
     from: process.env.SMTP_FROM || 'webmanage@localhost',
+    secure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    insecureSkipTlsVerify: String(process.env.SMTP_INSECURE_SKIP_TLS_VERIFY || 'false').toLowerCase() === 'true',
     to: process.env.SMTP_TO || ''
   },
   webhook: {
-    enabled: false,  // Default to disabled for safety
-    urls: [
-      // Add external monitoring server URLs here
-      // Example: 'http://monitoring-server:8080/api/errors'
-    ],
+    enabled: String(process.env.WEBHOOK_ENABLED || 'false').toLowerCase() === 'true',
+    urls: (process.env.WEBHOOK_URLS || '')
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean),
     timeout: 5000,  // 5 seconds timeout
     retries: 2,     // Number of retry attempts
     headers: {
@@ -84,6 +88,7 @@ export default {
     token: process.env.TOWER_TOKEN || '',
     // Use callback endpoint in health route (temporary location until tower route is deployed)
     callbackToken: process.env.TOWER_CALLBACK_TOKEN || '',
+    insecureSkipTlsVerify: String(process.env.TOWER_INSECURE_SKIP_TLS_VERIFY || 'false').toLowerCase() === 'true',
     callbackUrl: process.env.TOWER_CALLBACK_URL || `${serverBaseUrl}/api/health/tower/callback`,
     timeout: 30000, // 30 seconds timeout for API calls
     retries: 2,

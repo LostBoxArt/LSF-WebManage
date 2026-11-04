@@ -6,5 +6,5 @@
   "format": "text",
   "colors": true,
   "debug": false,
-  "rejectUnauthorized": false
+  "rejectUnauthorized": true
 } 

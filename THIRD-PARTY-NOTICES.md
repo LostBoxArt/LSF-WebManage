@@ -20,6 +20,7 @@ in distributions.
 | express, express-session | MIT |
 | bcrypt | MIT |
 | connect-sqlite3 | MIT |
+| sqlite3 | BSD-3-Clause |
 | nodemailer | MIT-0 |
 
 ## Notes

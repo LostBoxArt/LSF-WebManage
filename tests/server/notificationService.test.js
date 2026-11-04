@@ -83,9 +83,8 @@ describe('notificationService email delivery', () => {
       port: 25,
       secure: false,
       tls: {
-        rejectUnauthorized: false
-      },
-      ignoreTLS: true
+        rejectUnauthorized: true
+      }
     });
     expect(sendMailMock).toHaveBeenCalledTimes(1);
     expect(sendMailMock).toHaveBeenCalledWith(expect.objectContaining({

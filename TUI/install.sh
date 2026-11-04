@@ -13,7 +13,7 @@ readonly CONFIG_DIR="/etc/lsf-webmanage"
 readonly CONFIG_FILE="$CONFIG_DIR/config.json"
 readonly PROFILE_SCRIPT="/etc/profile.d/manage.sh"
 readonly COMPLETION_SCRIPT="/etc/bash_completion.d/manage"
-readonly ALLOWED_GROUPS="webmanage" # Comma-separated list of groups allowed execute access besides root
+readonly ALLOWED_GROUPS="${ALLOWED_GROUPS:-webmanage}" # Comma-separated list of groups allowed execute access besides root
 readonly MIN_NODE_VERSION="20"
 readonly LOCKFILE="/tmp/lsf-webmanage-install.lock"
 readonly BACKUP_DIR="/tmp/lsf-webmanage-backup-$(date +%Y%m%d_%H%M%S)"
@@ -1005,7 +1005,7 @@ create_default_config() {
   "format": "text",
   "colors": true,
   "debug": false,
-  "rejectUnauthorized": false,
+  "rejectUnauthorized": true,
   "clientType": "tui"
 }
 EOF

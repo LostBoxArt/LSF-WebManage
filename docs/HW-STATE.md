@@ -189,4 +189,4 @@ Inventory enrichment note: `/api/inventory` is a session-protected UI endpoint
 and returns a `302` to token clients. The machine-facing endpoint is
 `/api/integration/hosts`, which requires a `hostnames` parameter (it answers
 `422` without one) and rejects URLs beyond roughly 2 KB. The collector therefore
-queries in batches of `INVENTORY_BATCH_SIZE` (default 150).
+queries hosts in batches.

@@ -24,7 +24,7 @@ npm run test:coverage
 npm run build
 ```
 
-`npm run test:ci` runs lint and coverage together; CI runs lint, tests and build on Node 20 and 22.
+`npm run test:ci` runs lint and coverage together; CI runs lint, tests and build on Node 22.
 
 ## Code style
 

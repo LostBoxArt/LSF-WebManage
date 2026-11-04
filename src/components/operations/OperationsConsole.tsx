@@ -885,7 +885,7 @@ const OverviewSection = ({
                     </div>
                     <div className="ops-signal-card-metric">
                       <strong>{formatInfrastructureNumber(infrastructure.storage.isilonDownNodes)}</strong>
-                      <span>Isilon down</span>
+                      <span>Storage alerts</span>
                     </div>
                   </div>
                   <div className="ops-signal-card-footer">
@@ -1011,8 +1011,8 @@ const OverviewSection = ({
                   <div className="ops-key-value"><span>GPFS client log events (15m)</span><strong>{formatInfrastructureNumber(infrastructure.trends.gpfsClientLogEvents15m)}</strong></div>
                   <div className="ops-key-value"><span>GPFS quorum nodes</span><strong>{formatInfrastructureNumber(infrastructure.storage.gpfsQuorumNodes)}</strong></div>
                   <div className="ops-key-value"><span>GPFS managers</span><strong>{formatInfrastructureNumber(infrastructure.storage.gpfsManagerNodes)}</strong></div>
-                  <div className="ops-key-value"><span>Isilon nodes</span><strong>{formatInfrastructureNumber(infrastructure.storage.isilonNodes)}</strong></div>
-                  <div className="ops-key-value"><span>Isilon down nodes</span><strong>{formatInfrastructureNumber(infrastructure.storage.isilonDownNodes)}</strong></div>
+                  <div className="ops-key-value"><span>Storage nodes</span><strong>{formatInfrastructureNumber(infrastructure.storage.isilonNodes)}</strong></div>
+                  <div className="ops-key-value"><span>Storage down</span><strong>{formatInfrastructureNumber(infrastructure.storage.isilonDownNodes)}</strong></div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

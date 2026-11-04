@@ -65,12 +65,12 @@ describe('executeShellCommand', () => {
     await expect(executeShellCommand('check_host_status node001;rm -rf /')).rejects.toThrow('Invalid hostname');
   });
 
-  it('passes unknown commands through untouched', async () => {
+  it('passes internal commands through untouched', async () => {
     exec.mockImplementation((cmd, _opts, cb) => cb(null, 'ok', ''));
 
-    await executeShellCommand('echo hello');
+    await executeShellCommand('bhosts -w -noheader | head -n 1');
 
-    expect(exec.mock.calls[0][0]).toBe('echo hello');
+    expect(exec.mock.calls[0][0]).toBe('bhosts -w -noheader | head -n 1');
   });
 
   it('rejects when shell execution fails', async () => {
@@ -78,5 +78,13 @@ describe('executeShellCommand', () => {
     exec.mockImplementation((cmd, _opts, cb) => cb(error, '', ''));
 
     await expect(executeShellCommand('echo hello')).rejects.toThrow('boom');
+  });
+
+  it('validates the check_jobs username before interpolation', async () => {
+    await expect(executeShellCommand('check_jobs -u $(id)')).rejects.toThrow('Invalid username');
+  });
+
+  it('rejects unexpected check_closed_hosts arguments', async () => {
+    await expect(executeShellCommand('check_closed_hosts --sort jobs; id')).rejects.toThrow('Invalid check_closed_hosts arguments');
   });
 });

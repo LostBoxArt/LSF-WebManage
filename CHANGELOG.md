@@ -75,7 +75,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Documentation examples use a fictional demo cluster.
 - GitHub Actions CI running lint, tests and build on Node 20 and 22.
 
-### Changed
+### Changed in documentation
 
 - API queue fields renamed to `sharedUsedSlots` / `serviceUsedSlots` (were
   reference-site queue names); see `docs/ADAPTING.md` if you need other names.

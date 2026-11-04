@@ -6,7 +6,7 @@ This document provides a complete reference for all API endpoints in the LSF-Web
 
 ## Base URL
 
-**Production**: `http://localhost:3001/api`  
+**Base URL**: `http://localhost:3001/api`  
 **Development**: `http://localhost:3001/api`
 
 ## Authentication
@@ -153,7 +153,8 @@ Execute system commands with unified processing for Web GUI and TUI.
 **Request Headers**:
 ```
 Content-Type: application/json
-x-client-type: tui  (optional, identifies TUI clients)
+x-client-type: tui
+x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
 ```
 
 **Request Body (Structured)** - Recommended:
@@ -1128,7 +1129,7 @@ System health check (public).
 
 Tower automation callback endpoint (internal).
 
-**Authentication**: None (Tower authentication via callback URL)
+**Authentication**: `?token=` matching `TOWER_CALLBACK_TOKEN`, plus application/JSON
 
 **Request Body**:
 ```json
@@ -1157,7 +1158,7 @@ Tower automation callback endpoint (internal).
 **Notes**:
 - Called by Ansible Tower after reboot completion
 - Schedules host reopening after LSF initialization delay (default: 6 minutes, configurable)
-- 15-minute timeout if callback not received
+- Monitoring waits until the configured timeout (`MONITORING_TIMEOUT_MS`, default 14 days)
 - Legacy callback payloads with `status` / `workflow_job` are still accepted
 
 ---

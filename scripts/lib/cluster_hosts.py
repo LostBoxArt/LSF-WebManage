@@ -78,7 +78,9 @@ def normalize_host(host: str) -> str:
 
 def unverified_ssl_context() -> ssl.SSLContext:
     """The internal appliances use self-signed certificates."""
-    return ssl._create_unverified_context()
+    if os.getenv("VENDOR_INSECURE_SKIP_TLS_VERIFY", "").lower() == "true":
+        return ssl._create_unverified_context()
+    return ssl.create_default_context()
 
 
 def _int_env(name: str, default: int) -> int:

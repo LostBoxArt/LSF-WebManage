@@ -55,7 +55,7 @@ def collect_hpe_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("HPE_USER")
     password = require_env("HPE_PASS")
 
-    ctx = ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
     login = request.Request(
         HPE_BASE + "/rest/login-sessions",
         data=json.dumps({"userName": user, "password": password}).encode(),
@@ -101,7 +101,7 @@ def collect_dell_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("DELL_USER")
     password = require_env("DELL_PASS")
 
-    ctx = ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
     login = request.Request(
         DELL_BASE + "/api/SessionService/Sessions",
         data=json.dumps({"UserName": user, "Password": password, "SessionType": "API"}).encode(),
@@ -197,7 +197,7 @@ def collect_lenovo_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("LXCA_USER")
     password = require_env("LXCA_PASS")
 
-    ctx = ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
     jar = http.cookiejar.CookieJar()
     opener = request.build_opener(request.HTTPCookieProcessor(jar), request.HTTPSHandler(context=ctx))
 

@@ -18,7 +18,6 @@ Restart=on-failure
 RestartSec=10
 UMask=0077
 Environment=NODE_ENV=production
-Environment=PORT=3001
 Environment=LSF_ENVDIR=/usr/share/lsf/conf
 # Add your LSF bin directory to PATH if bjobs/bhosts are not on the default path
 # Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/opt/lsf/10.1/linux3.10-glibc2.17-x86_64/bin

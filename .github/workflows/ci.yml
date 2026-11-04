@@ -44,6 +44,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Syntax-check scripts
+        run: |
+          python3 -m py_compile scripts/*.py scripts/lib/*.py
+          bash -n bash/*.sh TUI/install.sh scripts/test-zabbix-api.sh
+
       - name: Test
         run: npm run test:coverage
 

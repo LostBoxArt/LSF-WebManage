@@ -21,7 +21,6 @@ import infrastructureRoutes from './api/routes/infrastructure.js';
 import inventoryRoutes from './api/routes/inventory.js';
 import hwStateRoutes from './api/routes/hwState.js';
 import reportsRoutes from './api/routes/reports.js';
-import towerRoutes from './api/routes/tower.js';
 import zabbixRoutes from './api/routes/zabbix.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -73,6 +72,30 @@ app.use(session(sessionConfig));
 app.use(securityHeaders);
 
 // Parse JSON requests
+// Reject cross-origin state-changing requests. Requests without an Origin
+// header (CLI, curl, TUI) keep working; browsers always send one.
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+
+  const origin = req.get('origin');
+  if (!origin) {
+    return next();
+  }
+
+  try {
+    const originUrl = new URL(origin);
+    if (originUrl.host === req.get('host') || ['localhost', '127.0.0.1'].includes(originUrl.hostname)) {
+      return next();
+    }
+  } catch {
+    // fall through to rejection
+  }
+
+  return res.status(403).json({ error: 'Cross-origin request rejected' });
+});
+
 app.use(express.json());
 
 // Error handling for static files
@@ -114,7 +137,6 @@ app.use('/api', commandRoutes);
 app.use('/api/logs', logRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/reports', reportsRoutes);
-app.use('/api/tower', towerRoutes);
 app.use('/api/zabbix', zabbixRoutes);
 
 // Add catch-all route AFTER static files

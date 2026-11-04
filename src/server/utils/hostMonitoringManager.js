@@ -532,7 +532,7 @@ export class HostMonitoringManager {
         'Content-Length': Buffer.byteLength(postData)
       },
       timeout: config.tower.timeout,
-      rejectUnauthorized: false
+      rejectUnauthorized: !config.tower.insecureSkipTlsVerify
     };
 
     return new Promise((resolve, reject) => {
@@ -604,7 +604,7 @@ export class HostMonitoringManager {
         'Content-Type': 'application/json'
       },
       timeout: config.tower.timeout,
-      rejectUnauthorized: false
+      rejectUnauthorized: !config.tower.insecureSkipTlsVerify
     };
 
     return new Promise((resolve, reject) => {

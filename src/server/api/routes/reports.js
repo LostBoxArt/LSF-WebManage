@@ -25,7 +25,7 @@ const router = express.Router();
 
 /**
  * Simple test route to verify router is working
- * Public endpoint for testing (no auth required)
+ * Public test endpoint (no auth required)
  */
 router.get('/test', (req, res) => {
   res.json({ message: 'Reports router is working!', timestamp: new Date().toISOString() });
@@ -38,7 +38,6 @@ router.use(requireAuth);
 /**
  * GET /api/reports/weekly/:period
  * Get or generate weekly report for specific period (e.g., "2024-W03")
- * Public endpoint to allow access via HTTPS proxy
  */
 router.get('/weekly/:period?', async (req, res) => {
   try {
@@ -86,7 +85,6 @@ router.get('/weekly/:period?', async (req, res) => {
 /**
  * GET /api/reports/monthly/:period
  * Get or generate monthly report for specific period (e.g., "2024-01")
- * Public endpoint to allow access via HTTPS proxy
  */
 router.get('/monthly/:period?', async (req, res) => {
   try {
@@ -135,7 +133,6 @@ router.get('/monthly/:period?', async (req, res) => {
 /**
  * GET /api/reports/available
  * Get list of available reports
- * Public endpoint to allow access via HTTPS proxy
  */
 router.get('/available', async (req, res) => {
   try {
@@ -162,7 +159,6 @@ router.get('/available', async (req, res) => {
 /**
  * POST /api/reports/generate
  * Generate current week and month reports
- * Public endpoint to allow access via HTTPS proxy
  */
 router.post('/generate', async (req, res) => {
   try {
@@ -300,7 +296,6 @@ router.get('/info', async (req, res) => {
 /**
  * GET /api/reports/raw/:type/:filename
  * Get raw report data by filename (for direct access to cached reports)
- * Public endpoint to allow access via HTTPS proxy
  */
 router.get('/raw/:type/:filename', async (req, res) => {
   try {

@@ -378,25 +378,6 @@ export const getGpuHosts = async () => {
 };
 
 /**
- * Get detailed host information including admin comments
- * Uses bhosts -l for detailed information (text output)
- * 
- * @param {string} hostname - The hostname to query
- * @returns {Promise<string>} Detailed host information as text
- */
-export const getHostDetails = async (hostname) => {
-  try {
-    return await queryBhosts({
-      hosts: hostname,
-      detailed: true
-    });
-  } catch (error) {
-    logError(`Failed to get details for host ${hostname}:`, error);
-    throw error;
-  }
-};
-
-/**
  * Find hosts matching specific criteria
  * 
  * @param {Object} criteria - Search criteria
@@ -656,72 +637,6 @@ export const getUserJobStats = async () => {
 };
 
 /**
- * Get jobs for a specific user
- * 
- * @param {string} username - Username to query
- * @param {Object} [options] - Additional options
- * @param {string} [options.state] - Filter by state
- * @returns {Promise<Array>} Array of job objects
- */
-export const getUserJobs = async (username, options = {}) => {
-  try {
-    const result = await queryBjobs({
-      fields: ['jobid', 'user', 'stat', 'queue', 'job_name', 'start_time'],
-      user: username,
-      state: options.state,
-      useJson: true
-    });
-    
-    if (!result.RECORDS) {
-      return [];
-    }
-    
-    return result.RECORDS.map(job => ({
-      jobid: job.JOBID,
-      user: job.USER,
-      stat: job.STAT,
-      queue: job.QUEUE,
-      job_name: job.JOB_NAME,
-      start_time: job.START_TIME
-    }));
-  } catch (error) {
-    logError(`Failed to get jobs for user ${username}:`, error);
-    throw error;
-  }
-};
-
-/**
- * Get count of running jobs on a specific host
- * 
- * @param {string} hostname - Hostname to query
- * @returns {Promise<number>} Number of running jobs on the host
- */
-export const getHostJobCount = async (hostname) => {
-  try {
-    const result = await queryBjobs({
-      fields: ['jobid', 'exec_host'],
-      state: 'run',
-      useJson: true
-    });
-    
-    if (!result.RECORDS) {
-      return 0;
-    }
-    
-    // Count jobs running on this host
-    const count = result.RECORDS.filter(job => {
-      const execHost = job.EXEC_HOST || '';
-      return execHost.includes(hostname);
-    }).length;
-    
-    return count;
-  } catch (error) {
-    logDebug(`Failed to get job count for host ${hostname}:`, error);
-    return 0;
-  }
-};
-
-/**
  * ==================== BADMIN UTILITIES ====================
  * Admin command wrappers (no JSON support)
  */
@@ -885,15 +800,12 @@ export default {
   getHostStatus,
   getAllHostsStatus,
   getGpuHosts,
-  getHostDetails,
   findHosts,
   isHostOnline,
   getHostMemoryInfo,
   // bjobs functions
   queryBjobs,
   getUserJobStats,
-  getUserJobs,
-  getHostJobCount,
   // bqueues functions
   queryBqueues,
   getAllQueuesStatus,

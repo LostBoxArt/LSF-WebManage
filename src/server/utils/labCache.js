@@ -27,7 +27,7 @@ const getUserLabFromSystem = async (username) => {
     if (gidMatch && gidMatch[1]) {
       const primaryGroup = gidMatch[1];
       const labMatch = primaryGroup.match(LAB_GROUP_PATTERN);
-      const labName = labMatch ? labMatch[1] : primaryGroup;
+      const labName = labMatch ? labMatch[1] : 'unknown';
       return labName;
     }
     

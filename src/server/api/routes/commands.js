@@ -83,14 +83,19 @@ router.post('/execute', requireAuth, async (req, res) => {
 
       // The UI and TUI use a fixed set of legacy commands; anything else is
       // rejected so the endpoint cannot run arbitrary shell input.
-      const ALLOWED_COMMAND_PREFIXES = new Set([
-        'open_hosts', 'close_hosts', 'monitor_host', 'manage_gpfs', 'gphealth',
-        'check_jobs', 'check_closed_hosts', 'check_host_status',
-        'check_unavailable_hosts', 'check_host', 'check_hosts', 'check_gpu', 'check_queues'
-      ]);
-      const commandVerb = commandString.trim().split(/\s+/)[0];
-      if (!ALLOWED_COMMAND_PREFIXES.has(commandVerb)) {
-        return res.status(400).json({ error: `Unsupported command: ${commandVerb}` });
+      // Only the documented legacy commands, each matched against a strict
+      // grammar: no caller text reaches the shell beyond validated values.
+      const LEGACY_COMMAND_PATTERNS = [
+        /^manage_gpfs [A-Za-z_-]+( [A-Za-z0-9._,-]+)*$/,
+        /^check_jobs( -u (all|[A-Za-z0-9._-]+))?$/,
+        /^check_closed_hosts( --sort (name|jobs))?$/,
+        /^check_host_status [A-Za-z0-9._-]+$/,
+        /^check_host [A-Za-z0-9._-]+$/,
+        /^check_unavailable_hosts$/
+      ];
+      const trimmedCommand = commandString.trim();
+      if (!LEGACY_COMMAND_PATTERNS.some((pattern) => pattern.test(trimmedCommand))) {
+        return res.status(400).json({ error: 'Unsupported command' });
       }
 
       const isTUI = req.isTrustedTui === true;

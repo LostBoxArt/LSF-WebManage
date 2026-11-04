@@ -32,6 +32,15 @@ const recordFailedLogin = (req, username) => {
     return;
   }
   entry.count += 1;
+
+  // Bound the map so unique keys cannot grow memory forever.
+  if (loginAttempts.size > 10000) {
+    for (const [key, value] of loginAttempts) {
+      if (value.expiresAt <= now) {
+        loginAttempts.delete(key);
+      }
+    }
+  }
 };
 
 const clearLoginAttempts = (req, username) => {
@@ -57,7 +66,7 @@ router.post('/login', async (req, res) => {
     // Check for local admin credentials first
     if (await authService.verifyLocalAdmin(username, password)) {
       clearLoginAttempts(req, username);
-      authService.createSession(req, username, true);
+      await authService.createSession(req, username, true);
       return res.json({ success: true, message: 'Local admin login successful' });
     }
 
@@ -72,7 +81,7 @@ router.post('/login', async (req, res) => {
     // If not local admin (or local admin login failed for a different username), try LDAP authentication
     if (await authService.verifyLdap(username, password)) {
       clearLoginAttempts(req, username);
-      authService.createSession(req, username, false);
+      await authService.createSession(req, username, false);
       return res.json({ success: true, username: username, isLocalAdmin: false });
     }
     

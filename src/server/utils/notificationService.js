@@ -380,15 +380,14 @@ class NotificationService {
     const transporterConfig = {
       host: emailConfig.host,
       port: emailConfig.port,
-      secure: emailConfig.secure || false,
+      secure: Boolean(emailConfig.secure),
       tls: {
-        rejectUnauthorized: false
-      },
-      ignoreTLS: true
+        rejectUnauthorized: !emailConfig.insecureSkipTlsVerify
+      }
     };
 
-    if (emailConfig.auth?.user && emailConfig.auth?.pass) {
-      transporterConfig.auth = emailConfig.auth;
+    if (emailConfig.user && emailConfig.pass) {
+      transporterConfig.auth = { user: emailConfig.user, pass: emailConfig.pass };
     }
 
     const transporter = nodemailer.createTransport(transporterConfig);

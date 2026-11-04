@@ -121,13 +121,13 @@ describe('AuthService', () => {
     expect(result).toBe(false);
   });
 
-  it('createSession rotates the session id, stores user context and saves', () => {
+  it('createSession rotates the session id, stores user context and saves', async () => {
     const save = vi.fn((cb) => cb && cb());
     const regenerate = vi.fn((cb) => cb && cb());
     const req = { session: { save, regenerate } };
     const service = new AuthService();
 
-    service.createSession(req, 'alice', false);
+    await service.createSession(req, 'alice', false);
 
     expect(regenerate).toHaveBeenCalledOnce();
     expect(req.session.user).toEqual({ username: 'alice', isLocalAdmin: false });

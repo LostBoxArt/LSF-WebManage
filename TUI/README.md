@@ -201,11 +201,11 @@ Default configuration is located at `config/default.json`. You can specify a cus
 {
   "apiEndpoint": "http://localhost:3001/api/execute",
   "logFile": "/opt/lsf-webmanage/logs/manage.log", 
-  "certificatePath": "../cert/CACert.crt",
+  "certificatePath": "",
   "refreshInterval": 5000,
   "format": "text",
   "colors": true,
-  "debug": false,
+  "debug": true,
   "rejectUnauthorized": false
 }
 ```
@@ -237,7 +237,7 @@ graph TD
 
 ## Security
 
-- **Session-based Authentication**: Same authentication system as Web GUI
+- **Token Authentication**: sends `X-Client-Token: <TUI_CLIENT_TOKEN>`; set the same value on the server
 - **User Attribution**: All actions properly attributed to the executing user
 - **Permission Validation**: Identical permission checks as Web GUI
 - **Comprehensive Logging**: All actions logged for accountability
@@ -267,7 +267,7 @@ manage --debug list-closed
 **SSL Certificate Issues:**
 ```bash
 # For internal servers, disable SSL verification
-echo '{"rejectUnauthorized": false}' > ~/.manage-cli.json
+echo '{"rejectUnauthorized": true}' > ~/.lsf-webmanage.json
 ```
 
 ### Permission Issues

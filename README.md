@@ -28,7 +28,7 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 
 ## Requirements
 
-- **Node.js 20 or newer** (CI covers 20 and 22)
+- **Node.js 22.12 or newer** — the server runs on Node 20+, but the build and test toolchain needs 22.12+ (CI runs 22)
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
 - **IBM Spectrum Scale** CLI, by default under `/usr/lpp/mmfs/bin`, for GPFS health
 - **Linux host** — the backend shells out to LSF utilities and reads system accounts
@@ -54,7 +54,7 @@ npm run build
 node --env-file=.env src/server/index.js
 ```
 
-The UI is served at <http://localhost:3001> (or whatever `PORT` you set). It binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only behind a TLS reverse proxy that adds authentication. It binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only behind a TLS reverse proxy that adds authentication.
+The UI is served at <http://localhost:3001> (or whatever `PORT` you set). It binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only behind a TLS reverse proxy that adds authentication.
 `SERVER_BASE_URL` should match the public URL and defaults to `http://localhost:<PORT>`.
 
 The terminal client is a separate npm package: `cd TUI && npm ci`, then either run

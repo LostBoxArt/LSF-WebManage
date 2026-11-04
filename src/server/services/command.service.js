@@ -15,11 +15,6 @@ import { getHostStatus, getAllHostsStatus, getGpuHosts, getUserJobStats, adminOp
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Helper function to escape quotes for shell commands
-const escapeShellQuotes = (str) => {
-  // Escape double quotes by replacing them with \"
-  return str.replace(/"/g, '\\"');
-};
-
 // Helper function to parse monitor_host commands with escaped quotes
 const parseMonitorHostCommand = (commandString) => {
   // Remove leading/trailing whitespace
@@ -118,8 +113,7 @@ const triggerTowerReboot = async (hostname) => {
       'Content-Length': Buffer.byteLength(postData)
     },
     timeout: config.tower.timeout,
-    // Allow self-signed certificates (using -k flag equivalent)
-    rejectUnauthorized: false
+    rejectUnauthorized: !config.tower.insecureSkipTlsVerify
   };
 
   return new Promise((resolve, reject) => {

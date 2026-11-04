@@ -16,7 +16,7 @@ const defaultConfig = {
   format: "text", // default output format (text, json, table)
   colors: true, // use colors in terminal output
   debug: true, // enable debug mode by default for TUI
-  rejectUnauthorized: false, // allow self-signed certificates
+  rejectUnauthorized: true, // verify TLS; opt out per site for self-signed certs
   clientType: 'tui', // identify as TUI client
   clientToken: '' // shared secret; also read from TUI_CLIENT_TOKEN
 };

@@ -85,18 +85,25 @@ export class AuthService {
    * @param {string} username - Username
    * @param {boolean} isLocalAdmin - Whether the user is a local admin
    */
-  createSession(req, username, isLocalAdmin) {
+  async createSession(req, username, isLocalAdmin) {
     // Rotate the session id so a planted cookie cannot survive login.
-    req.session.regenerate((regenerateError) => {
-      if (regenerateError) {
-        console.error('Session regeneration error:', regenerateError);
-      }
+    await new Promise((resolve) => {
+      req.session.regenerate((regenerateError) => {
+        if (regenerateError) {
+          console.error('Session regeneration error:', regenerateError);
+        }
+        resolve();
+      });
+    });
 
-      req.session.user = { username, isLocalAdmin };
+    req.session.user = { username, isLocalAdmin };
+
+    await new Promise((resolve) => {
       req.session.save((err) => {
         if (err) {
           console.error('Session save error:', err);
         }
+        resolve();
       });
     });
   }
