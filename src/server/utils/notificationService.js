@@ -3,89 +3,11 @@ import path from 'path';
 import nodemailer from 'nodemailer';
 import config from '../config/server.config.js';
 import { sendWebhookNotification } from './webhookNotifier.js';
-import { NotificationTemplateFactory } from './notificationTemplates.js';
 import notificationConfig from './notificationConfig.js';
 import { NOTIFICATION_CHANNELS, NOTIFICATION_TYPES, NOTIFICATION_PRIORITIES } from './notificationConstants.js';
-// Note: Cannot import logger functions here due to circular dependency
-// Logger imports notificationService, so we use console.error for critical errors during initialization
-
-/**
- * Notification Service - Centralized notification management
- * Handles all notification channels (webhook, email, etc.)
- * with unified interface, batching, templates, and error handling
- */
-
-// Notification templates
-const NOTIFICATION_TEMPLATES = {
-  ACTION: {
-    title: (action, isError) => {
-      const actionDesc = getActionDescription(action);
-      return isError ? `❌ Error: ${actionDesc}` : `✅ ${actionDesc}`;
-    },
-    format: (data) => {
-      const { action, host, user, result, timestamp, isError } = data;
-      const hosts = Array.isArray(host) ? host : [host];
-      const emoji = getActionEmoji(action, isError);
-      const color = getActionColor(action, isError);
-
-      return {
-        title: `${emoji} ${getActionDescription(action)}`,
-        color,
-        fields: [
-          { name: 'Performed By', value: user, inline: true },
-          { name: 'Time', value: formatTimestamp(timestamp), inline: true },
-          { name: 'Host(s)', value: hosts.map(h => `\`${h}\``).join('\n') },
-          { name: isError ? 'Error' : 'Status', value: result }
-        ]
-      };
-    }
-  },
-
-  STATUS_CHANGE: {
-    title: (changeType, hosts) => {
-      const hostList = Array.isArray(hosts) ? hosts.join(', ') : hosts;
-      return changeType === 'unavailable'
-        ? `🚨 Host(s) Unavailable: ${hostList}`
-        : `✅ Host(s) Available: ${hostList}`;
-    },
-    format: (data) => {
-      const { changeType, hosts, timestamp } = data;
-      const hostList = Array.isArray(hosts) ? hosts : [hosts];
-
-      return {
-        title: changeType === 'unavailable' ? '🚨 Host Unavailable' : '✅ Host Available',
-        color: changeType === 'unavailable' ? '#DC2626' : '#059669',
-        fields: [
-          { name: 'Host(s)', value: hostList.map(h => `\`${h}\``).join('\n') },
-          { name: 'Status Change', value: changeType === 'unavailable' ? 'Became Unavailable' : 'Now Available' },
-          { name: 'Time', value: formatTimestamp(timestamp), inline: true }
-        ]
-      };
-    }
-  },
-
-  ALERT: {
-    title: (alertType, details) => `🚨 ${alertType}: ${details}`,
-    format: (data) => {
-      const { alertType, message, details, timestamp } = data;
-
-      return {
-        title: `🚨 ${alertType}`,
-        color: '#DC2626',
-        fields: [
-          { name: 'Message', value: message },
-          { name: 'Details', value: details || 'No additional details' },
-          { name: 'Time', value: formatTimestamp(timestamp), inline: true }
-        ]
-      };
-    }
-  }
-};
-
 // Notification queue for batching
 let notificationQueue = [];
 let isProcessingQueue = false;
-const BATCH_DELAY = 1000; // 1 second batching delay
 
 /**
  * Notification Service Class
@@ -227,7 +149,7 @@ class NotificationService {
    * Process grouped notifications
    */
   async processGroupedNotifications(groupKey, notifications) {
-    const [type, priority] = groupKey.split('_');
+    const [type] = groupKey.split('_');
 
     // For action notifications, batch similar actions
     if (type === NOTIFICATION_TYPES.ACTION && notifications.length > 1) {
@@ -245,8 +167,6 @@ class NotificationService {
    */
   async sendBatchedActionNotification(notifications) {
     const firstNotification = notifications[0];
-    const action = firstNotification.data.action;
-    const isError = firstNotification.data.isError;
 
     // Group by user and action type
     const userGroups = new Map();
@@ -260,7 +180,7 @@ class NotificationService {
     }
 
     // Send one notification per user with batched hosts
-    for (const [user, userNotifications] of userGroups) {
+    for (const userNotifications of userGroups.values()) {
       const allHosts = userNotifications.flatMap(n => Array.isArray(n.data.host) ? n.data.host : [n.data.host]);
       const uniqueHosts = [...new Set(allHosts)];
 
@@ -552,36 +472,6 @@ function getActionDescription(action) {
   };
 
   return ACTIONS[action]?.description || action;
-}
-
-function getActionEmoji(action, isError) {
-  if (isError) return '⚠️';
-
-  const emojis = {
-    open_hosts: '🔓',
-    close_hosts: '🔒',
-    monitor_host: '👁️',
-    monitor_complete: '✅',
-    host_unavailable: '🚨',
-    host_available_again: '✅'
-  };
-
-  return emojis[action] || '📢';
-}
-
-function getActionColor(action, isError) {
-  if (isError) return '#DC2626';
-
-  const colors = {
-    open_hosts: '#059669',
-    close_hosts: '#D97706',
-    monitor_host: '#3B82F6',
-    monitor_complete: '#0284C7',
-    host_unavailable: '#DC2626',
-    host_available_again: '#059669'
-  };
-
-  return colors[action] || '#6B7280';
 }
 
 function formatTimestamp(timestamp) {

@@ -3,7 +3,7 @@
  * Provides a standardized way to add new notification channels
  */
 
-import { NOTIFICATION_CHANNELS, NOTIFICATION_TYPES, NOTIFICATION_PRIORITIES } from './notificationConstants.js';
+import { NOTIFICATION_CHANNELS } from './notificationConstants.js';
 
 /**
  * Base Notification Channel Interface
@@ -30,7 +30,7 @@ export class BaseNotificationChannel {
    * @param {Object} templateData - Pre-formatted data from templates
    * @returns {Promise<boolean>} - True if sent successfully
    */
-  async send(notification, templateData) {
+  async send(_notification, _templateData) {
     throw new Error('send() method must be implemented by subclass');
   }
 
@@ -261,7 +261,7 @@ export class EmailNotificationChannel extends BaseNotificationChannel {
         throw new Error('Email transporter not initialized');
       }
 
-      const { type, data } = notification;
+      const { type } = notification;
       const subject = templateData.title || `Notification: ${type}`;
       const html = this.formatEmailContent(templateData);
       const text = this.formatTextContent(templateData);

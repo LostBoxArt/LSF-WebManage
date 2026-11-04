@@ -38,6 +38,12 @@ export class AuthService {
         throw new Error(`Access denied: Must be a member of ${adminGroup} group`);
       }
       
+      // su cannot be trusted as root (pam_rootok skips the password prompt)
+      if (typeof process.geteuid === 'function' && process.geteuid() === 0) {
+        console.error('Refusing system-account authentication while running as root; run the service as an unprivileged user.');
+        return false;
+      }
+
       // User exists and is in the admin group, now try to authenticate
       // Use a more secure method that doesn't expose the password
       return await this.authenticateSecurely(safeUsername, password);
@@ -62,17 +68,21 @@ export class AuthService {
       su.stdin.write(password + '\n');
       su.stdin.end();
       
+      // Never let a hung PAM/NSS lookup block the request.
+      const timer = setTimeout(() => {
+        su.kill('SIGKILL');
+        resolve(false);
+      }, 10000);
+
       // Handle process exit
       su.on('close', (code) => {
-        if (code === 0) {
-          resolve(true);
-        } else {
-          resolve(false);
-        }
+        clearTimeout(timer);
+        resolve(code === 0);
       });
       
       // Handle errors
       su.on('error', (err) => {
+        clearTimeout(timer);
         console.error('Authentication process error:', err);
         reject(err);
       });

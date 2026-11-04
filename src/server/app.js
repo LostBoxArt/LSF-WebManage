@@ -2,7 +2,6 @@ import express from 'express';
 import session from 'express-session';
 import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import config from './config/server.config.js';
 
@@ -23,8 +22,6 @@ import hwStateRoutes from './api/routes/hwState.js';
 import reportsRoutes from './api/routes/reports.js';
 import zabbixRoutes from './api/routes/zabbix.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const distPath = config.static.path;
 
 const app = express();
@@ -36,12 +33,14 @@ if (process.env.TRUST_PROXY) {
 
 // Configure session store (default MemoryStore unless overridden)
 let sessionStore;
+let sessionStoreDir = config.session?.store?.dir || path.join(process.cwd(), 'data');
+let sessionStoreDb = config.session?.store?.db || 'sessions.sqlite';
 if (config.session?.store?.type === 'sqlite') {
   try {
     const connectSqlite3 = require('connect-sqlite3');
     const SQLiteStore = connectSqlite3(session);
-    const storeDir = config.session.store.dir || path.join(process.cwd(), 'data');
-    const storeDb = config.session.store.db || 'sessions.sqlite';
+    const storeDir = sessionStoreDir;
+    const storeDb = sessionStoreDb;
     const storeTable = config.session.store.table || 'sessions';
 
     // Ensure the directory exists for the SQLite DB
@@ -52,8 +51,19 @@ if (config.session?.store?.type === 'sqlite') {
       db: storeDb,
       table: storeTable
     });
+
+    // Sessions are credentials: keep the SQLite file private.
+    try {
+      fs.chmodSync(path.join(storeDir, storeDb), 0o600);
+    } catch {
+      // created lazily on first write
+    }
   } catch (error) {
-    console.warn('Session store setup failed, falling back to MemoryStore:', error?.message || error);
+    console.error('Session store setup failed:', error?.message || error);
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(`Session store unavailable at ${path.join(sessionStoreDir, sessionStoreDb)}: ${error.message}`);
+    }
+    console.warn('Falling back to MemoryStore (development only)');
   }
 }
 
@@ -86,7 +96,8 @@ app.use('/api', (req, res, next) => {
 
   try {
     const originUrl = new URL(origin);
-    if (originUrl.host === req.get('host') || ['localhost', '127.0.0.1'].includes(originUrl.hostname)) {
+    const isDevOrigin = process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(originUrl.hostname);
+    if (originUrl.host === req.get('host') || isDevOrigin) {
       return next();
     }
   } catch {

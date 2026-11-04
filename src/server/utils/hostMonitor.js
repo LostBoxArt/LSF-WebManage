@@ -33,8 +33,9 @@ const saveAvailabilityState = () => {
       unavailableHosts: Array.from(lastUnavailableHosts)
     };
     const tmpFile = AVAILABILITY_STATE_FILE + '.tmp';
-    fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2));
+    fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), { mode: 0o600 });
     fs.renameSync(tmpFile, AVAILABILITY_STATE_FILE);
+    fs.chmodSync(AVAILABILITY_STATE_FILE, 0o600);
   } catch (error) {
     console.warn('Failed to save availability state:', error?.message || error);
   }

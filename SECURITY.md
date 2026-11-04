@@ -17,7 +17,7 @@ Please include the affected version or commit, a description of the issue, and r
 
 A few settings materially affect the security of a deployment:
 
-- `SESSION_SECRET` — set a long random value; the default is not safe.
+- `SESSION_SECRET` — required; the server refuses to start without at least 32 random characters.
 - `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH` — a bcrypt hash, never a plaintext password. Rotate it when access changes.
 - `ADMIN_GROUP` — group membership is the authorization boundary for authenticated users. Keep it narrow.
 - `ZABBIX_API_KEY` — grants access to the API-key-authenticated `/api/zabbix/*` endpoints. Treat it as a credential.
@@ -42,7 +42,5 @@ Reports about the hosting environment, clusters you operate, or third-party serv
 - Tower callbacks require `TOWER_CALLBACK_TOKEN`; enable Tower only with it set.
 - Data files are created 0600 inside `DATA_DIR`; keep the directory 0700 and
   `.env` 0600.
-- Known alpha gaps: no login rate-limit tuning beyond a basic per-IP throttle,
-  no CSRF tokens (the API accepts JSON only and cookies are SameSite=Lax), the
-  report/download endpoints have no role check beyond session auth, and the
-  optional SMTP integration does not verify TLS unless you configure it.
+- Known alpha gaps: no role split beyond session auth for reports/downloads,
+  and the optional SMTP integration verifies TLS by default after 0.0.7.

@@ -139,7 +139,7 @@ def collect_manage_hosts(target_host: str | None = None) -> set[str]:
     ctx = unverified_ssl_context()
     hosts_req = request.Request(
         MANAGE_BASE + "/api/check-hosts",
-        headers={"x-client-type": "tui"},
+        headers={"x-client-type": "tui", "x-client-token": os.getenv("TUI_CLIENT_TOKEN", "")},
     )
     with request.urlopen(hosts_req, context=ctx, timeout=60) as resp:
         rows = json.loads(resp.read().decode())

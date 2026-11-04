@@ -15,7 +15,7 @@
  */
 
 import { executeShellCommand } from './shell.js';
-import { logDebug, logError, logWarn } from './logger.js';
+import { logDebug, logError } from './logger.js';
 import { quoteHostList, quoteShellArg, validateHostname } from './commandSafety.js';
 
 /**

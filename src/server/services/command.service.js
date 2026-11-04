@@ -1,4 +1,5 @@
 import { executeShellCommand } from '../utils/shell.js';
+import { validateHostname, quoteShellArg } from '../utils/commandSafety.js';
 import { logAction, logDebug, logInfo, logError } from '../utils/logger.js';
 import config from '../config/server.config.js';
 import { appendJobUsageSnapshot } from '../utils/jobUsageStorage.js';
@@ -6,10 +7,6 @@ import { appendHostUsageSnapshot } from '../utils/hostUsageStorage.js';
 import { updateLabCache, shouldDoDailyLabCacheUpdate } from '../utils/labCache.js';
 import { isStateModifyingAction, extractActionFromCommand } from '../utils/actions.js';
 import hostMonitoringManager from '../utils/hostMonitoringManager.js';
-import { spawn } from 'child_process'; // Import spawn
-import fs from 'fs';
-import path from 'path';
-import https from 'https';
 import { getHostStatus, getAllHostsStatus, getGpuHosts, getUserJobStats, adminOpenHost, adminCloseHost } from '../utils/lsfCommands.js';
 // Helper function to introduce delays
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -84,101 +81,14 @@ const parseMonitorHostCommand = (commandString) => {
   };
 };
 
-// Helper function to trigger Tower Automation reboot
-const triggerTowerReboot = async (hostname) => {
-  if (!config.tower.enabled) {
-    throw new Error('Tower Automation is not enabled in configuration');
-  }
-
-  const towerUrl = `${config.tower.baseUrl}/api/controller/v2/workflow_job_templates/${config.tower.workflowTemplateId}/launch/`;
-  
-  // Prepare the full hostname (add domain if configured and not already present)
-  const hostDomain = config.cluster?.hostDomain || '';
-  const fullHostname = !hostname.includes('.') && hostDomain ? `${hostname}.${hostDomain}` : hostname;
-  
-  const payload = {
-    extra_vars: {
-      target_host: fullHostname,
-      callback_url: config.tower.callbackUrl
-    }
-  };
-
-  const postData = JSON.stringify(payload);
-  
-  const options = {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${config.tower.token}`,
-      'Content-Type': 'application/json',
-      'Content-Length': Buffer.byteLength(postData)
-    },
-    timeout: config.tower.timeout,
-    rejectUnauthorized: !config.tower.insecureSkipTlsVerify
-  };
-
-  return new Promise((resolve, reject) => {
-    logDebug(`🔄 Sending Tower reboot request for ${fullHostname}...`);
-    
-    const req = https.request(towerUrl, options, (res) => {
-      let responseData = '';
-      
-      res.on('data', (chunk) => {
-        responseData += chunk;
-      });
-      
-      res.on('end', () => {
-        try {
-          const response = JSON.parse(responseData);
-          
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            logInfo(`✅ Tower reboot request successful for ${fullHostname}`);
-            logDebug(`📋 Workflow Job ID: ${response.workflow_job || response.id}`);
-            logDebug(`📊 Status: ${response.status}`);
-            
-            resolve({
-              success: true,
-              workflowJobId: response.workflow_job || response.id,
-              status: response.status,
-              message: `Tower reboot job initiated successfully (Job ID: ${response.workflow_job || response.id})`
-            });
-          } else {
-            logError(`❌ Tower API error (${res.statusCode}):`, responseData);
-            reject(new Error(`Tower API returned ${res.statusCode}: ${responseData}`));
-          }
-        } catch (parseError) {
-          logError('❌ Error parsing Tower API response:', parseError);
-          reject(new Error(`Invalid JSON response from Tower API: ${responseData}`));
-        }
-      });
-    });
-
-    req.on('error', (error) => {
-      logError(`❌ Tower API request failed for ${fullHostname}:`, error);
-      reject(new Error(`Tower API request failed: ${error.message}`));
-    });
-
-    req.on('timeout', () => {
-      req.destroy();
-      reject(new Error(`Tower API request timed out after ${config.tower.timeout}ms`));
-    });
-
-    req.write(postData);
-    req.end();
-  });
-};
-
 // Helper function to execute SSH command with timeout and retries
 const executeSshWithRetry = async (host, command, retries = 2, timeout = 20000, initialDelay = 4000) => {
-  const sshCommand = `ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no ${host} "sleep ${initialDelay / 1000}; ${command}"`;
+  const safeHost = quoteShellArg(validateHostname(host));
+  const sshCommand = `ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new ${safeHost} "sleep ${initialDelay / 1000}; ${command}"`;
   
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
-      const result = await Promise.race([
-        executeShellCommand(sshCommand),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error(`Timeout after ${timeout}ms`)), timeout)
-        )
-      ]);
+      const result = await executeShellCommand(sshCommand, { timeoutMs: timeout });
       return result;
     } catch (error) {
       if (attempt === retries) {
@@ -190,34 +100,6 @@ const executeSshWithRetry = async (host, command, retries = 2, timeout = 20000, 
   throw new Error(`Failed to retrieve data from ${host}`);
 };
 
-
-// Helper function to wait for host to come back online after reboot
-const waitForHostOnline = async (host, timeoutMs = 300000) => {
-  const startTime = Date.now();
-  const pollInterval = 30000; // Check every 30 seconds
-  
-  while (Date.now() - startTime < timeoutMs) {
-    try {
-      logDebug(`🔍 Checking if host ${host} is back online...`);
-      // Use new JSON-based query for reliable checking
-      const hostStatus = await getHostStatus(host);
-      
-      // If we get a valid response, the host is back in LSF
-      if (hostStatus && hostStatus.hostname) {
-        logInfo(`📡 Host ${host} is responding to LSF commands (status: ${hostStatus.status})`);
-        return true;
-      }
-    } catch (error) {
-      logDebug(`⏳ Host ${host} not yet responding: ${error.message}`);
-    }
-    
-    // Wait before next check
-    await delay(pollInterval);
-  }
-  
-  logError(`⏰ Timeout waiting for host ${host} to come back online`);
-  return false;
-};
 
 // Helper function to verify host status is "ok"
 const verifyHostStatus = async (host) => {
@@ -237,47 +119,6 @@ const verifyHostStatus = async (host) => {
 // Job usage monitoring system
 let jobUsageMonitoringInterval = null;
 let monitoringCycleCount = 0;
-
-/**
- * Parse job data from check_jobs -u all output (much more efficient than bjobs!)
- * @param {string} jobOutput - Formatted check_jobs output
- * @returns {Object} User statistics object {username: {total, running, pending}}
- */
-const parseCheckJobsOutput = (jobOutput) => {
-  const lines = jobOutput.split('\n');
-  const userStats = {};
-
-  // Look for data lines after the header
-  let inDataSection = false;
-  
-  for (const line of lines) {
-    const trimmed = line.trim();
-    
-    // Skip until we find the separator line
-    if (trimmed.includes('===================')) {
-      inDataSection = true;
-      continue;
-    }
-    
-    // Skip header and empty lines
-    if (!inDataSection || !trimmed || trimmed.includes('USERNAME')) {
-      continue;
-    }
-    
-    // Parse data line: USERNAME TOTAL RUNNING PENDING
-    const parts = trimmed.split(/\s+/);
-    if (parts.length >= 4) {
-      const username = parts[0];
-      const total = parseInt(parts[1]) || 0;
-      const running = parseInt(parts[2]) || 0;
-      const pending = parseInt(parts[3]) || 0;
-      
-      userStats[username] = { total, running, pending };
-    }
-  }
-  
-  return userStats;
-};
 
 /**
  * Check if lab cache needs daily updating and update it if necessary
@@ -542,7 +383,6 @@ export class CommandService {
       return this.executeStructuredMonitorAction(commandOrPayload.payload, username, hostParam);
 
     } else if (typeof commandOrPayload === 'string') {
-      // ===== BEGIN PRESERVED STRING COMMAND LOGIC (from original file) =====
       const originalCommandString = commandOrPayload; // Keep original string for clarity
       action = extractActionFromCommand(originalCommandString);
 
@@ -596,7 +436,6 @@ export class CommandService {
         }
         throw error;
       }
-      // ===== END PRESERVED STRING COMMAND LOGIC =====
     } else {
       throw new Error('Invalid command or payload structure.');
     }

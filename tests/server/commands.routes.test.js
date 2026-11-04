@@ -42,7 +42,7 @@ const buildCommandsApp = async () => {
   queryBjobsMock.mockClear();
 
   const executeCommandMock = vi.fn(async (commandOrPayload) => {
-    if (commandOrPayload === 'check_closed_hosts --show-empty') {
+    if (commandOrPayload === 'check_closed_hosts') {
       return [
         'Host: node004, Status: closed_Adm, Running Jobs: 1, Reason: GPU update',
         'Host: node005, Status: closed_Adm, Running Jobs: 0, Reason: Maintenance'

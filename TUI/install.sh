@@ -337,7 +337,7 @@ comprehensive_cleanup() {
             if grep -q "alias.*manage\|alias.*hostmgr\|alias.*lsf-webmanage" "$shell_config" 2>/dev/null; then
                 log_info "Found old aliases in $shell_config, creating backup and cleaning..."
                 cp "$shell_config" "${shell_config}.backup.$(date +%Y%m%d_%H%M%S)"
-                sed -i '/alias.*manage\|alias.*hostmgr\|alias.*lsf-webmanage/d' "$shell_config"
+                sed -i '/^alias \(manage\|hostmgr\|lsf-webmanage\)=/d' "$shell_config"
                 cleanup_items_found=true
             fi
         fi

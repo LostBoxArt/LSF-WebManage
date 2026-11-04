@@ -1,6 +1,5 @@
 import express from 'express';
 import authService from '../../services/auth.service.js';
-import { requireAuth } from '../../middleware/auth.middleware.js';
 import { localAdmin } from '../../../config/localAuth.js';
 
 const router = express.Router();

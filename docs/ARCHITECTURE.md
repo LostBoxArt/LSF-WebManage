@@ -89,7 +89,7 @@ LSF-WebManage uses a modern full-stack architecture with React + TypeScript on t
 App (src/App.tsx)
 └── ErrorBoundary
     ├── LoginForm (unauthenticated)
-    └── BashScriptInterface (compat export)
+    └── OperationsConsole (operations shell)
         └── OperationsConsole (authenticated)
             ├── Header
             ├── CommandMenu
@@ -112,8 +112,8 @@ App (src/App.tsx)
 
 ### Key Components
 
-#### BashScriptInterface
-**Location**: `src/components/BashScriptInterface.tsx`
+#### OperationsConsole
+**Location**: `src/components/operations/OperationsConsole.tsx`
 
 Compatibility export for the authenticated shell. It currently re-exports `OperationsConsole` so older imports continue to work.
 

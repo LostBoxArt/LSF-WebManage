@@ -104,7 +104,7 @@ npm run dev
 
 ### Authenticated UI Reality Check
 
-The authenticated web experience is now the redesigned operations console exposed through `src/components/BashScriptInterface.tsx`, which currently re-exports `src/components/operations/OperationsConsole.tsx`.
+The authenticated web experience is now the redesigned operations console exposed through `src/components/operations/OperationsConsole.tsx`.
 
 When changing authenticated UI behavior:
 - validate the section you touched inside the operations console
@@ -828,12 +828,11 @@ LOG_LEVEL=DEBUG npm start
 
 ### Contact
 
-- Project Lead: System Administrator
-- Email: `admin@example.com`
-- Issues: Report via your issue tracking system
+- Security reports: see [SECURITY.md](../SECURITY.md)
+- Issues and feature requests: GitHub issue tracker
 
 ---
 
 **Last Updated**: February 2026  
-**Node Version**: 18.x LTS  
+**Node Version**: 22.12+ (toolchain); server runtime 20+  
 **Status**: Active Development

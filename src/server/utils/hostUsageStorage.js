@@ -17,7 +17,7 @@ const ensureHostUsageDirs = async () => {
     // Set proper permissions on directory
     try {
       await chownIfConfigured(HOST_USAGE_DIR, { recursive: true });
-      await fs.chmod(HOST_USAGE_DIR, 0o755);
+      await fs.chmod(HOST_USAGE_DIR, 0o700);
     } catch (permError) {
       console.warn(`Warning: Could not set permissions on host usage directory: ${permError.message}`);
     }
@@ -45,7 +45,7 @@ const rotateHostFileIfNeeded = async () => {
       // Set permissions on archived file
       try {
         await chownIfConfigured(archiveFile);
-        await fs.chmod(archiveFile, 0o664);
+        await fs.chmod(archiveFile, 0o600);
       } catch (permError) {
         console.warn(`Warning: Could not set permissions on archived host file: ${permError.message}`);
       }
@@ -91,7 +91,7 @@ export const appendHostUsageSnapshot = async (hostStats) => {
       // Set permissions on current file
       try {
         await chownIfConfigured(CURRENT_HOST_FILE);
-        await fs.chmod(CURRENT_HOST_FILE, 0o664);
+        await fs.chmod(CURRENT_HOST_FILE, 0o600);
       } catch (permError) {
         console.warn(`Warning: Could not set permissions on current host file: ${permError.message}`);
       }

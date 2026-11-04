@@ -57,7 +57,7 @@ node --env-file=.env src/server/index.js
 The UI is served at <http://localhost:3001> (or whatever `PORT` you set). It binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only behind a TLS reverse proxy that adds authentication.
 `SERVER_BASE_URL` should match the public URL and defaults to `http://localhost:<PORT>`.
 
-The terminal client is a separate npm package: `cd TUI && npm ci`, then either run
+The terminal client lives in `TUI/` (it is not published to npm; install it from the checkout): `cd TUI && npm ci`, then either run
 `node TUI/bin/manage-cli.js <command>` from the repo or install the wrapper with
 `sudo TUI/install.sh`. It authenticates with `TUI_CLIENT_TOKEN` (set it in the
 server `.env` and export the same value for the CLI); see

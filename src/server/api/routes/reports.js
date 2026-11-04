@@ -5,12 +5,10 @@ import {
   generateWeeklyReport, 
   generateMonthlyReport, 
   getAvailableReports,
-  generateCurrentReports 
 } from '../../utils/jobUsageReports.js';
 import {
   generateWeeklyHostReport,
   generateMonthlyHostReport,
-  generateCurrentHostReports
 } from '../../utils/hostUsageReports.js';
 import { 
   getJobUsageStats,
@@ -27,7 +25,7 @@ const router = express.Router();
  * Simple test route to verify router is working
  * Public test endpoint (no auth required)
  */
-router.get('/test', (req, res) => {
+router.get('/test', requireAuth, (req, res) => {
   res.json({ message: 'Reports router is working!', timestamp: new Date().toISOString() });
 });
 
@@ -349,20 +347,19 @@ router.post('/update-labs', async (req, res) => {
     const { executeShellCommand } = await import('../../utils/shell.js');
     const jobOutput = await executeShellCommand('check_jobs -u all');
     
-    // Parse users from output
+    // Parse the USERNAME/TOTAL/RUNNING/PENDING table emitted by shell.js.
     const lines = jobOutput.split('\n');
     const currentUsers = [];
-    let inDataSection = false;
-    
+    let headerSeen = false;
+
     for (const line of lines) {
       const trimmed = line.trim();
-      if (trimmed.includes('===================')) {
-        inDataSection = true;
+      if (!trimmed) continue;
+      if (!headerSeen && trimmed.startsWith('USERNAME')) {
+        headerSeen = true;
         continue;
       }
-      if (!inDataSection || !trimmed || trimmed.includes('USERNAME')) {
-        continue;
-      }
+      if (!headerSeen || trimmed.startsWith('No ')) continue;
       const parts = trimmed.split(/\s+/);
       if (parts.length >= 4) {
         currentUsers.push(parts[0]);

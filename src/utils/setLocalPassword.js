@@ -19,5 +19,6 @@ const updated = /^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m.test(current)
   ? current.replace(/^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m, line)
   : `${current}${sep}${line}\n`;
 
-fs.writeFileSync(envPath, updated);
+fs.writeFileSync(envPath, updated, { mode: 0o600 });
+fs.chmodSync(envPath, 0o600);
 console.log(`Wrote WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH to ${envPath}. Restart the service to apply.`);

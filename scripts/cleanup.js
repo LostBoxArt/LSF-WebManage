@@ -7,19 +7,15 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs/promises';
-import path from 'path';
 
 const execAsync = promisify(exec);
 
 const CLEANUP_PATTERNS = [
   // Temporary files
-  'cookies.txt',
   'temp_*.txt',
   '*.tmp',
   
   // Test files that shouldn't be committed
-  'test_fix.*',
-  'debug_*.js',
   'debug_*.mjs',
   
   // Log files that might accumulate

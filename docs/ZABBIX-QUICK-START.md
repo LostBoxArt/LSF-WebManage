@@ -1,3 +1,5 @@
+> This is the quick-start. The canonical integration reference is [zabbix-integration.md](zabbix-integration.md).
+
 # Zabbix Integration - Quick Start Guide
 
 ## 🚀 Quick Setup

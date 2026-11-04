@@ -57,7 +57,6 @@ export const updateLabCache = async (usernames) => {
 
   // Process users in batches of 10 to avoid overwhelming the system
   const batchSize = 10;
-  let updatedCount = 0;
   
   for (let i = 0; i < usernames.length; i += batchSize) {
     const batch = usernames.slice(i, i + batchSize);
@@ -73,8 +72,7 @@ export const updateLabCache = async (usernames) => {
     });
     
     try {
-      const results = await Promise.all(batchPromises);
-      updatedCount += results.length;
+      await Promise.all(batchPromises);
       // Batch updated silently
       
       // Small delay between batches to be nice to the system

@@ -5,7 +5,7 @@
  * @param {object} res - Express response object
  * @param {function} next - Express next function
  */
-export const errorHandler = (err, req, res, next) => {
+export const errorHandler = (err, req, res, _next) => {
   console.error('Server error:', err);
   res.status(500).json({ error: 'Internal Server Error' });
 };

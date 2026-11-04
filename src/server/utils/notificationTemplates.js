@@ -113,7 +113,7 @@ export class ActionNotificationTemplate extends NotificationTemplate {
   }
 
   static getConsoleData(data, content, metadata) {
-    const { action, host, user, result } = data;
+    const { host, user, result } = data;
     const hosts = Array.isArray(host) ? host : [host];
 
     return `[${this.formatTimestamp(new Date())}] ${metadata.emoji} ${content.summary} - Host(s): ${hosts.join(', ')}, User: ${user}, Result: ${result}`;
@@ -310,7 +310,7 @@ export class AlertNotificationTemplate extends NotificationTemplate {
     };
   }
 
-  static getMetadata(data) {
+  static getMetadata(_data) {
     return {
       emoji: '🚨',
       color: '#DC2626',

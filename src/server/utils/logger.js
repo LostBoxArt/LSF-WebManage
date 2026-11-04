@@ -11,10 +11,6 @@ const LOG_LEVELS = {
 };
 
 // Set log level based on environment (default to INFO in production)
-const CURRENT_LOG_LEVEL = process.env.LOG_LEVEL ?
-  LOG_LEVELS[process.env.LOG_LEVEL.toUpperCase()] :
-  LOG_LEVELS.INFO;
-
 // Log file for detailed logging
 const DETAILED_LOG_FILE = path.join(config.logs.directory, 'detailed.log');
 
@@ -76,7 +72,7 @@ const writeToFile = (level, message, data, timestamp) => {
  * @param {string} result - Result message
  * @param {boolean} forceEmail - Force email notification (deprecated)
  */
-export const logAction = async (host, action, username, result, forceEmail = false) => {
+export const logAction = async (host, action, username, result, _forceEmail = false) => {
   const timestamp = new Date().toISOString();
   const logDir = config.logs.directory;
   const logFile = path.join(logDir, config.logs.filename);

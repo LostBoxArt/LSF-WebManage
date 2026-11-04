@@ -23,8 +23,8 @@ export const ensureJobUsageDirs = async () => {
     // Set proper permissions (optional ownership via FILE_OWNER/FILE_GROUP)
     try {
       await chownIfConfigured(JOB_USAGE_DIR, { recursive: true });
-      await fs.chmod(JOB_USAGE_DIR, 0o775);
-      await fs.chmod(REPORTS_DIR, 0o775);
+      await fs.chmod(JOB_USAGE_DIR, 0o700);
+      await fs.chmod(REPORTS_DIR, 0o700);
     } catch (permError) {
       console.warn(`Warning: Could not set permissions on job usage directory: ${permError.message}`);
     }
@@ -33,15 +33,6 @@ export const ensureJobUsageDirs = async () => {
     console.error(`Error creating job usage directories: ${error.message}`);
     throw error;
   }
-};
-
-/**
- * Get current month filename
- */
-const getCurrentMonthFile = () => {
-  const now = new Date();
-  const monthString = now.toISOString().slice(0, 7); // YYYY-MM
-  return path.join(JOB_USAGE_DIR, `job-usage-${monthString}.jsonl`);
 };
 
 /**
@@ -65,7 +56,7 @@ const rotateFileIfNeeded = async () => {
       // Set permissions on archived file
       try {
         await chownIfConfigured(archiveFile);
-        await fs.chmod(archiveFile, 0o664);
+        await fs.chmod(archiveFile, 0o600);
       } catch (permError) {
         console.warn(`Warning: Could not set permissions on archived file: ${permError.message}`);
       }
@@ -114,7 +105,7 @@ export const appendJobUsageSnapshot = async (userStats) => {
       // Set permissions on current file
       try {
         await chownIfConfigured(CURRENT_FILE);
-        await fs.chmod(CURRENT_FILE, 0o664);
+        await fs.chmod(CURRENT_FILE, 0o600);
       } catch (permError) {
         console.warn(`Warning: Could not set permissions on current file: ${permError.message}`);
       }
@@ -138,7 +129,6 @@ export const readJobUsageData = async (startDate, endDate) => {
   try {
     await ensureJobUsageDirs();
     
-    const files = [];
     const records = [];
     
     // Get list of all job usage files
@@ -206,7 +196,7 @@ export const saveReport = async (reportName, reportData) => {
     // Set permissions on report file
     try {
       await chownIfConfigured(reportPath);
-      await fs.chmod(reportPath, 0o664);
+      await fs.chmod(reportPath, 0o600);
     } catch (permError) {
       console.warn(`Warning: Could not set permissions on report file: ${permError.message}`);
     }

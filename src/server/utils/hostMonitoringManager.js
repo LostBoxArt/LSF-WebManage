@@ -11,12 +11,11 @@
 import fs from 'fs';
 import path from 'path';
 import https from 'https';
-import { executeShellCommand } from './shell.js';
-import { log, logInfo, logDebug, logWarn, logError } from './logger.js';
+import { logInfo, logDebug, logWarn, logError } from './logger.js';
 import config from '../config/server.config.js';
 import notificationService from './notificationService.js';
 import { NOTIFICATION_TYPES, NOTIFICATION_PRIORITIES } from './notificationConstants.js';
-import { getHostStatus, isHostOnline, adminOpenHost } from './lsfCommands.js';
+import { getHostStatus, adminOpenHost } from './lsfCommands.js';
 
 const MONITORING_STATE_FILE = path.join(config.storage?.dataDir || path.join(process.cwd(), 'data'), 'monitoring-state.json');
 const MONITORING_HISTORY_FILE = path.join(config.storage?.dataDir || path.join(process.cwd(), 'data'), 'monitoring-history.json');
@@ -869,7 +868,7 @@ export class HostMonitoringManager {
 
       // Write atomically
       const tempFile = MONITORING_STATE_FILE + '.tmp';
-      fs.writeFileSync(tempFile, JSON.stringify(state, null, 2));
+      fs.writeFileSync(tempFile, JSON.stringify(state, null, 2), { mode: 0o600 });
       fs.renameSync(tempFile, MONITORING_STATE_FILE);
     } catch (error) {
       logError('Error saving monitoring state:', error);
@@ -888,7 +887,7 @@ export class HostMonitoringManager {
 
       // Write atomically
       const tempFile = MONITORING_HISTORY_FILE + '.tmp';
-      fs.writeFileSync(tempFile, JSON.stringify(history, null, 2));
+      fs.writeFileSync(tempFile, JSON.stringify(history, null, 2), { mode: 0o600 });
       fs.renameSync(tempFile, MONITORING_HISTORY_FILE);
     } catch (error) {
       logError('Error saving monitoring history:', error);

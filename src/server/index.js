@@ -1,7 +1,6 @@
 import app from './app.js';
 import config from './config/server.config.js';
 import { startJobUsageMonitoring } from './services/command.service.js';
-import hostMonitoringManager from './utils/hostMonitoringManager.js';
 import { startHostMonitoring } from './utils/hostMonitor.js';
 import { logInfo } from './utils/logger.js';
 import { startPowerUsageScheduler } from './utils/powerUsageScheduler.js';

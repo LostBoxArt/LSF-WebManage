@@ -359,7 +359,7 @@ router.get('/closed-hosts', requireAuth, async (req, res) => {
     const monitoredHosts = new Set(activeSessions.map(s => s.host));
 
     // Execute check_closed_hosts command using commandService
-    const result = await commandService.executeCommand('check_closed_hosts --show-empty', 'system');
+    const result = await commandService.executeCommand('check_closed_hosts', 'system');
 
     // Parse the output to extract host information
     const hosts = parseClosedHostsOutput(result).map((host) => {
@@ -478,6 +478,9 @@ router.post('/requeue-host-jobs', requireAuth, async (req, res) => {
     const results = [];
     for (const jobId of jobIds) {
       try {
+        if (!/^\d+$/.test(String(jobId))) {
+          return res.status(400).json({ error: 'Invalid job id' });
+        }
         const output = await executeShellCommand(`brequeue ${jobId}`);
         results.push({ jobId, success: true, output: (output || '').trim() });
       } catch (err) {

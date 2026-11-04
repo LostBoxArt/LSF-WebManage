@@ -1,11 +1,8 @@
 import { exec } from 'child_process';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import fs from 'fs';
-import { quoteHostList, quoteShellArg, validateHostname , validateUsername } from './commandSafety.js';
+import { quoteHostList, quoteShellArg, validateHostname, validateUsername } from './commandSafety.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 // Get the absolute path to the bash directory
 const BASH_DIR = path.resolve(process.cwd(), 'bash');
 const GPFS_BIN_DIR = process.env.GPFS_BIN_DIR || '/usr/lpp/mmfs/bin';
@@ -24,7 +21,7 @@ if (!fs.existsSync(BASH_DIR)) {
  * @param {string} command - The command to execute
  * @returns {Promise<string>} - The command output
  */
-export const executeShellCommand = (command) => {
+export const executeShellCommand = (command, options = {}) => {
   return new Promise((resolve, reject) => {
     // Map command names to their script paths
     let modifiedCommand = command;
@@ -44,7 +41,7 @@ export const executeShellCommand = (command) => {
       const hostname = validateHostname(command.replace('check_host_status', '').trim());
       modifiedCommand = `${BASH_DIR}/check.sh --status ${quoteShellArg(hostname)}`;
     } else if (command.startsWith('check_closed_hosts')) {
-      const closedArgs = command.replace('check_closed_hosts', '').trim();
+      const closedArgs = command.replace('check_closed_hosts', '').replace('--show-empty', '').trim();
       if (!/^(--sort\s+(name|jobs))?$/.test(closedArgs)) {
         throw new Error('Invalid check_closed_hosts arguments');
       }
@@ -104,7 +101,8 @@ export const executeShellCommand = (command) => {
     // Execute the command
     exec(modifiedCommand, {
       maxBuffer: 1024 * 1024 * 50, // 50MB buffer (for large bjobs output)
-      ...(isGpfsCommand ? { timeout: GPFS_EXEC_TIMEOUT_MS, killSignal: 'SIGTERM' } : {})
+      timeout: isGpfsCommand ? GPFS_EXEC_TIMEOUT_MS : (options.timeoutMs || 120000),
+      killSignal: 'SIGTERM'
     }, (error, stdout, stderr) => {
       if (error) {
         if (isGpfsCommand && (error.code === 124 || error.killed || error.signal === 'SIGTERM')) {

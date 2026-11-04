@@ -215,7 +215,6 @@ x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
 ```
 
 **Supported Legacy Commands**:
-- `monitor_host <host> "<user>" "<reason>" [--reboot]`
 - `check_closed_hosts [--sort {name|jobs}]`
 - `check_unavailable_hosts`
 - `check_host_status <hostname>`

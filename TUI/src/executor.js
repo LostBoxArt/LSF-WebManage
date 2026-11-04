@@ -160,11 +160,22 @@ async function executeCommand(command, args = '', options = {}, config) {
       const userName = argParts[1] ? argParts[1].replace(/['"]/g, '') : 'Unknown'; // Remove quotes
       const reason = argParts.slice(2).join(' ').replace(/['"]/g, ''); // For close_hosts
       
+      // Expand host ranges like node[1-5] before building the payload.
+      const expandHostRanges = (value) => {
+        const match = value.match(/^(.*?)\[(\d+)-(\d+)\]$/);
+        if (!match) return [value];
+        const [, prefix, start, end] = match;
+        const from = Number(start);
+        const to = Number(end);
+        if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 256) return [value];
+        return Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${from + i}`);
+      };
+
       // Parse host pattern into array (basic implementation)
       let hosts = [];
       if (hostPattern) {
         // Simple comma-separated or single host
-        hosts = hostPattern.split(',').map(h => h.trim()).filter(h => h);
+        hosts = hostPattern.split(',').map(h => h.trim()).filter(h => h).flatMap(expandHostRanges);
         
         // If no comma separation, treat as single host
         if (hosts.length === 0) {

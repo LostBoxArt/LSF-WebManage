@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ToastProvider, useToast } from './components/Toast/ToastContext';
-import ManageInterface from './components/BashScriptInterface';
+import ManageInterface from './components/operations/OperationsConsole';
 import { logout } from './server/api';
 import { AuthService } from './server/auth';
 import LoginForm from './components/LoginForm';

@@ -9,7 +9,6 @@ import config from '../../config/server.config.js';
 import { requireApiKey, rateLimitApiKey } from '../../middleware/apiKey.middleware.js';
 import { requireLocalAdmin } from '../../middleware/auth.middleware.js';
 import hostMonitoringManager from '../../utils/hostMonitoringManager.js';
-import { executeShellCommand } from '../../utils/shell.js';
 import { logAction, logInfo, logError, logWarn } from '../../utils/logger.js';
 import zabbixKeyStore from '../../utils/zabbixKeyStore.js';
 

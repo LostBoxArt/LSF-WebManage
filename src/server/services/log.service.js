@@ -1,3 +1,4 @@
+/* eslint-disable no-useless-escape -- bracketed log parsing */
 import fs from 'fs/promises';
 import { watch } from 'fs';
 import path from 'path';
