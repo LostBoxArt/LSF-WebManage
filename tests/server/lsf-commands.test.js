@@ -75,7 +75,7 @@ describe('lsfCommands', () => {
     });
 
     expect(executeShellCommand).toHaveBeenCalledWith(
-      `bjobs -u all -m 'node001' -r -o "jobid exec_host" -json`
+      `bjobs -u 'all' -m 'node001' -r -o "jobid exec_host" -json`
     );
     expect(result.RECORDS[0].JOBID).toBe('101');
   });

@@ -244,7 +244,7 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
     return res.status(500).json({
       error: 'Internal Server Error',
       message: 'An unexpected error occurred',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -314,7 +314,7 @@ router.get('/status/:host', requireApiKey, async (req, res) => {
     return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to retrieve monitoring status',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });

@@ -74,7 +74,7 @@ Authenticate a user via system-account or local admin credentials.
 **Request Body**:
 ```json
 {
-  "username": "admin",
+  "username": "<attribution comes from the session>",
   "password": "your-password"
 }
 ```
@@ -83,7 +83,7 @@ Authenticate a user via system-account or local admin credentials.
 ```json
 {
   "success": true,
-  "username": "admin",
+  "username": "<attribution comes from the session>",
   "isLocalAdmin": false
 }
 ```
@@ -128,7 +128,7 @@ Check current authentication status.
 ```json
 {
   "authenticated": true,
-  "username": "admin",
+  "username": "<attribution comes from the session>",
   "isLocalAdmin": false
 }
 ```
@@ -163,7 +163,7 @@ x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
   "actionType": "OPEN_HOSTS_STRUCTURED",
   "payload": {
     "hosts": ["node800", "node801"],
-    "username": "admin",
+    "username": "<attribution comes from the session>",
     "reason": "Maintenance complete"
   }
 }
@@ -184,7 +184,7 @@ x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
   "actionType": "OPEN_HOSTS_STRUCTURED",
   "payload": {
     "hosts": ["node800", "node801"],  // Array of hostnames
-    "username": "admin"             // User attribution
+    "username": "<attribution comes from the session>"             // User attribution
   }
 }
 ```
@@ -195,7 +195,7 @@ x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
   "actionType": "CLOSE_HOSTS_STRUCTURED",
   "payload": {
     "hosts": ["node800"],
-    "username": "admin",
+    "username": "<attribution comes from the session>",
     "reason": "Scheduled maintenance"
   }
 }
@@ -207,7 +207,7 @@ x-client-token: <TUI_CLIENT_TOKEN>  (both required for TUI auth)
   "actionType": "MONITOR_HOST_STRUCTURED",
   "payload": {
     "hosts": ["node800", "node801"],
-    "username": "admin",
+    "username": "<attribution comes from the session>",
     "reason": "GPU testing",
     "reboot": true
   }
@@ -1049,7 +1049,7 @@ The shared web/TUI monitor action supports an additional `openAfterReboot` flag:
   "actionType": "MONITOR_HOST_STRUCTURED",
   "payload": {
     "hosts": ["node132"],
-    "username": "admin",
+    "username": "<attribution comes from the session>",
     "reason": "GPU driver update",
     "reboot": true,
     "openAfterReboot": false

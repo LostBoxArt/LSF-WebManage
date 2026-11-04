@@ -35,10 +35,15 @@ router.get('/stream', requireAuth, (req, res) => {
   // Send initial log entries
   sendLogEntries();
 
-  // Set up log file watcher
-  const logWatcher = logService.watchLogFile(async () => {
-    await sendLogEntries();
-  });
+  // Set up log file watcher; a fresh install may not have the file yet.
+  let logWatcher = null;
+  try {
+    logWatcher = logService.watchLogFile(async () => {
+      await sendLogEntries();
+    });
+  } catch (error) {
+    console.error('Log watcher unavailable:', error.message);
+  }
 
   // Set up keep-alive interval
   const keepAliveInterval = setInterval(() => {
@@ -51,7 +56,7 @@ router.get('/stream', requireAuth, (req, res) => {
   req.on('close', () => {
     console.log('Client disconnected from history watch');
     isConnectionActive = false;
-    logWatcher.close();
+    if (logWatcher) logWatcher.close();
     clearInterval(keepAliveInterval);
     res.end();
   });
@@ -60,7 +65,7 @@ router.get('/stream', requireAuth, (req, res) => {
   req.on('error', (error) => {
     console.error('SSE connection error:', error);
     isConnectionActive = false;
-    logWatcher.close();
+    if (logWatcher) logWatcher.close();
     clearInterval(keepAliveInterval);
     res.end();
   });
@@ -69,7 +74,7 @@ router.get('/stream', requireAuth, (req, res) => {
   res.on('error', (error) => {
     console.error('SSE response error:', error);
     isConnectionActive = false;
-    logWatcher.close();
+    if (logWatcher) logWatcher.close();
     clearInterval(keepAliveInterval);
   });
 });

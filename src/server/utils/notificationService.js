@@ -305,7 +305,10 @@ class NotificationService {
       tls: {
         rejectUnauthorized: !emailConfig.insecureSkipTlsVerify
       },
-      requireTLS: !emailConfig.insecureSkipTlsVerify
+      requireTLS: !emailConfig.insecureSkipTlsVerify,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000
     };
 
     if (emailConfig.user && emailConfig.pass) {

@@ -25,7 +25,7 @@
     "test:coverage": "vitest run --coverage",
     "test:ci": "npm run lint && npm run test:coverage",
     "preview": "vite preview",
-    "start": "node src/server/index.js",
+    "start": "node --env-file-if-exists=.env src/server/index.js",
     "setup-admin": "node src/utils/setLocalPassword.js",
     "cleanup": "node scripts/cleanup.js"
   },

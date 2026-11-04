@@ -1,7 +1,7 @@
 import { exec } from 'child_process';
 import path from 'path';
 import fs from 'fs';
-import { quoteHostList, quoteShellArg, validateHostname, validateUsername } from './commandSafety.js';
+import { quoteHostList, quoteShellArg, validateHostname, validateHostnames, validateUsername } from './commandSafety.js';
 
 // Get the absolute path to the bash directory
 const BASH_DIR = path.resolve(process.cwd(), 'bash');
@@ -67,7 +67,7 @@ export const executeShellCommand = (command, options = {}) => {
       
       switch (gpfsAction) {
         case 'show_health':
-          modifiedCommand = `sudo ${quoteShellArg(MMHEALTH_BIN)} node show -N ${quoteHostList(gpfsArgs.split(',').map((host) => host.trim()).filter(Boolean))} 2>&1`;
+          modifiedCommand = `sudo -n ${quoteShellArg(MMHEALTH_BIN)} node show -N ${quoteShellArg(validateHostnames(gpfsArgs.split(',').map((h) => h.trim()).filter(Boolean)).join(','))} 2>&1`;
           break;
         case 'resolve_event':
           {
@@ -77,11 +77,11 @@ export const executeShellCommand = (command, options = {}) => {
               nodeScope === 'all'
                 ? quoteShellArg('all')
                 : quoteHostList(nodeScope.split(',').map((host) => host.trim()).filter(Boolean));
-            modifiedCommand = `sudo ${quoteShellArg(MMHEALTH_BIN)} event resolve ${quoteShellArg(eventName)} -N ${normalizedScope} 2>&1`;
+            modifiedCommand = `sudo -n ${quoteShellArg(MMHEALTH_BIN)} event resolve ${quoteShellArg(eventName)} -N ${normalizedScope} 2>&1`;
           }
           break;
         case 'start_gpfs':
-          modifiedCommand = `sudo ${quoteShellArg(MMSTARTUP_BIN)} -N ${quoteHostList(gpfsArgs.split(',').map((host) => host.trim()).filter(Boolean))} 2>&1`;
+          modifiedCommand = `sudo -n ${quoteShellArg(MMSTARTUP_BIN)} -N ${quoteShellArg(validateHostnames(gpfsArgs.split(',').map((h) => h.trim()).filter(Boolean)).join(','))} 2>&1`;
           break;
         default:
           throw new Error(`Unsupported GPFS action: ${gpfsAction}`);

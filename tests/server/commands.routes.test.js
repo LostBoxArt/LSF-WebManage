@@ -453,7 +453,7 @@ describe('commands routes', () => {
   it('supports live refresh for /power-usage/:hostname when requested', async () => {
     const { app, refreshPowerUsageReportMock } = await buildCommandsApp();
 
-    const response = await request(app).get('/api/power-usage/node001?live=true');
+    const response = await request(app).post('/api/power-usage/node001/refresh');
 
     expect(response.status).toBe(200);
     expect(response.body.refreshed).toBe(true);
@@ -490,17 +490,17 @@ describe('commands routes', () => {
     const response = await request(app).get('/api/power-usage');
 
     expect(response.status).toBe(500);
-    expect(response.body.error).toContain('Power report has invalid header');
+    expect(response.body.error).toBe('Request failed');
   });
 
   it('returns 500 from /power-usage/:hostname when live refresh fails', async () => {
     const { app, refreshPowerUsageReportMock } = await buildCommandsApp();
     refreshPowerUsageReportMock.mockRejectedValueOnce(new Error('generator failed'));
 
-    const response = await request(app).get('/api/power-usage/node001?live=true');
+    const response = await request(app).post('/api/power-usage/node001/refresh');
 
     expect(response.status).toBe(500);
-    expect(response.body.error).toContain('generator failed');
+    expect(response.body.error).toBe('Request failed');
   });
 
   it('blocks unauthenticated access to /power-usage', async () => {

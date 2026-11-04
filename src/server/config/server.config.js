@@ -8,6 +8,10 @@ if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
 const port = rawPort;
 const serverBaseUrl = process.env.SERVER_BASE_URL || `http://localhost:${port}`;
 const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+if (process.env.TUI_CLIENT_TOKEN && process.env.TUI_CLIENT_TOKEN.length < 32) {
+  throw new Error('TUI_CLIENT_TOKEN must be at least 32 characters when set');
+}
+
 const logDir = process.env.LOG_DIR || path.join(process.cwd(), 'data', 'logs');
 
 // State and log directories are private; the service may run as an unprivileged user.

@@ -16,7 +16,7 @@
 
 import { executeShellCommand } from './shell.js';
 import { logDebug, logError } from './logger.js';
-import { quoteHostList, quoteShellArg, validateHostname } from './commandSafety.js';
+import { quoteHostList, quoteShellArg, validateHostname, validateUsername } from './commandSafety.js';
 
 /**
  * Parse JSON output from LSF commands with error handling
@@ -436,7 +436,7 @@ export const queryBjobs = async (options = {}) => {
   
   // Add user filter
   if (user) {
-    command += ` -u ${user}`;
+    command += ` -u ${quoteShellArg(validateUsername(user))}`;
   }
 
   // Add host filter
@@ -446,7 +446,7 @@ export const queryBjobs = async (options = {}) => {
   
   // Add queue filter
   if (queue) {
-    command += ` -q ${queue}`;
+    command += ` -q ${quoteShellArg(queue)}`;
   }
   
   // Add state filter

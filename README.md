@@ -30,7 +30,7 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 
 - **Node.js 22.12 or newer** — the server, build and test toolchain require Node 22.12+ (CI runs 22)
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
-- **IBM Spectrum Scale** CLI under `/usr/lpp/mmfs/bin` for storage health; GPFS actions use `sudo -n mmhealth`/`mmstartup`, so grant the service account passwordless sudo for those two binaries (optional)
+- **IBM Spectrum Scale** CLI under `/usr/lpp/mmfs/bin` for storage health; passwordless SSH from the service account to GPU nodes for `nvidia-smi`; GPFS actions use `sudo -n mmhealth`/`mmstartup`, so grant the service account passwordless sudo for those two binaries (optional)
 - **Linux host** — the backend shells out to LSF utilities and reads system accounts
 - Optional: Ansible Tower/AWX for drain and reboot, Zabbix, Grafana, an inventory API, HPE OneView / Dell OME / Lenovo XClarity endpoints, SMTP for notifications
 

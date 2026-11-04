@@ -80,7 +80,7 @@ router.get('/weekly/:period?', async (req, res) => {
     console.error(`Error getting weekly report: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to generate weekly report',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -139,7 +139,7 @@ router.get('/monthly/:period?', async (req, res) => {
     console.error(`Error getting monthly report: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to generate monthly report',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -165,7 +165,7 @@ router.get('/available', async (req, res) => {
     console.error(`Error getting available reports: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to get available reports',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -246,7 +246,7 @@ router.post('/generate', async (req, res) => {
     console.error(`Error generating reports: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to generate reports',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -302,7 +302,7 @@ router.get('/info', async (req, res) => {
     console.error(`Error getting status: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to get status',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -345,7 +345,7 @@ router.get('/raw/:type/:filename', async (req, res) => {
     console.error(`Error getting raw report: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to get raw report',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -396,7 +396,7 @@ router.post('/update-labs', async (req, res) => {
     res.status(500).json({ 
       success: false,
       error: 'Failed to update lab cache',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });
@@ -555,7 +555,7 @@ router.post('/download', async (req, res) => {
     return res.send(csvContent);
   } catch (error) {
     console.error(`Error in download endpoint: ${error.message}`);
-    return res.status(500).json({ error: 'Failed to prepare download', details: error.message });
+    return res.status(500).json({ error: 'Failed to prepare download', details: 'See server logs' });
   }
 });
 
@@ -631,7 +631,7 @@ router.get('/export/:reportType/:period/:format', async (req, res) => {
     console.error(`Error exporting report: ${error.message}`);
     res.status(500).json({ 
       error: 'Failed to export report',
-      details: error.message
+      details: 'See server logs'
     });
   }
 });

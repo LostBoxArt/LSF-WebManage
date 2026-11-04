@@ -85,7 +85,10 @@ describe('notificationService email delivery', () => {
       tls: {
         rejectUnauthorized: true
       },
-      requireTLS: true
+      requireTLS: true,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000
     });
     expect(sendMailMock).toHaveBeenCalledTimes(1);
     expect(sendMailMock).toHaveBeenCalledWith(expect.objectContaining({

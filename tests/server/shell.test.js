@@ -45,7 +45,7 @@ describe('executeShellCommand', () => {
     await executeShellCommand('manage_gpfs resolve_event 12345 node003');
 
     expect(exec.mock.calls[0][0]).toBe(
-      "timeout --signal=TERM --kill-after=5s 30s sudo '/usr/lpp/mmfs/bin/mmhealth' event resolve '12345' -N 'node003' 2>&1"
+      "timeout --signal=TERM --kill-after=5s 30s sudo -n '/usr/lpp/mmfs/bin/mmhealth' event resolve '12345' -N 'node003' 2>&1"
     );
   });
 

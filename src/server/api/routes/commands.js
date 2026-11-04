@@ -55,7 +55,8 @@ router.post('/execute', requireAuth, async (req, res) => {
     let userName = req.session.user.username;
 
     if (typeof commandOrPayload === 'object' && commandOrPayload.actionType) {
-      if (!commandOrPayload.payload || typeof commandOrPayload.payload !== 'object') {
+      if (!commandOrPayload.payload || typeof commandOrPayload.payload !== 'object'
+        || !Array.isArray(commandOrPayload.payload.hosts)) {
         return res.status(400).json({ error: 'Invalid payload structure for structured command.' });
       }
 
@@ -129,7 +130,7 @@ router.post('/execute', requireAuth, async (req, res) => {
     const userForErrorLog = req.session.user ? req.session.user.username : 'UnknownUser';
     const payloadForErrorLog = JSON.stringify(req.body, null, 2); // Pretty print for logs
     logError(`[API /execute Error] User: ${userForErrorLog}, Payload: ${payloadForErrorLog}, Error: ${error.message}`, error.stack);
-    return res.status(500).json({ error: error.message || 'Command execution failed on the server.' }); // Ensure response is sent
+    return res.status(500).json({ error: 'Request failed' }); // Ensure response is sent
   }
 });
 
@@ -193,7 +194,7 @@ router.get('/power-usage', requirePowerUsageAccess, async (req, res) => {
     });
   } catch (error) {
     logError('[API /power-usage ROUTE HANDLER ERROR] Error reading power usage report:', error);
-    return res.status(500).json({ error: error.message || 'Failed to read power usage report' });
+    return res.status(500).json({ error: 'Request failed' });
   }
 });
 
@@ -201,27 +202,49 @@ router.get('/power-usage', requirePowerUsageAccess, async (req, res) => {
  * Get latest power usage for one host
  * GET /api/power-usage/:hostname
  */
+router.post('/power-usage/:hostname/refresh', requirePowerUsageAccess, async (req, res) => {
+  try {
+    const host = normalizePowerUsageHostname(req.params.hostname);
+    if (!host) {
+      return res.status(400).json({ error: 'Hostname is required' });
+    }
+
+    await refreshPowerUsageReport({
+      scriptPath: config.powerUsage.generatorScript,
+      reportDir: config.powerUsage.reportDir,
+      timeoutMs: config.powerUsage.generatorTimeoutMs,
+      host
+    });
+
+    const { sourceFile, generatedAt, hosts } = await getLatestPowerUsage({
+      reportDir: config.powerUsage.reportDir,
+      host
+    });
+
+    if (!sourceFile) {
+      return res.status(404).json({ error: 'No power usage report found' });
+    }
+
+    const row = hosts.find((item) => item.hostname === host);
+    return res.json({ success: true, generated_at: generatedAt, source_file: sourceFile, refreshed: true, ...(row || {}) });
+  } catch (error) {
+    logError('[API /power-usage REFRESH] failed:', error);
+    return res.status(500).json({ error: 'Request failed' });
+  }
+});
+
 router.get('/power-usage/:hostname', requirePowerUsageAccess, async (req, res) => {
   try {
     const host = normalizePowerUsageHostname(req.params.hostname);
-    const shouldRefresh = String(req.query.live || req.query.refresh || '').toLowerCase() === 'true';
 
     if (!host) {
       return res.status(400).json({ error: 'Hostname is required' });
     }
 
-    if (shouldRefresh) {
-      await refreshPowerUsageReport({
-        scriptPath: config.powerUsage.generatorScript,
-        reportDir: config.powerUsage.reportDir,
-        timeoutMs: config.powerUsage.generatorTimeoutMs,
-        host
-      });
-    }
-
+    // GET is cache-only; POST /power-usage/:hostname/refresh triggers the collector.
     const { sourceFile, generatedAt, hosts } = await getLatestPowerUsage({
       reportDir: config.powerUsage.reportDir,
-      host: shouldRefresh ? host : null
+      host: null
     });
 
     if (!sourceFile) {
@@ -241,12 +264,12 @@ router.get('/power-usage/:hostname', requirePowerUsageAccess, async (req, res) =
       success: true,
       generated_at: generatedAt,
       source_file: sourceFile,
-      refreshed: shouldRefresh,
+      refreshed: false,
       ...row
     });
   } catch (error) {
     logError('[API /power-usage/:hostname ROUTE HANDLER ERROR] Error reading power usage report:', error);
-    return res.status(500).json({ error: error.message || 'Failed to read power usage report' });
+    return res.status(500).json({ error: 'Request failed' });
   }
 });
 
@@ -286,7 +309,7 @@ router.get('/host-monitoring', requireAuth, (req, res) => {
       sessions
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || 'Failed to get monitoring status' });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 
@@ -301,7 +324,7 @@ router.post('/host-monitoring/start', requireAuth, (req, res) => {
     const result = startHostMonitoring(intervalMs);
     res.json({ success: result, message: result ? 'Host monitoring started' : 'Host monitoring was already active' });
   } catch (error) {
-    res.status(500).json({ error: error.message || 'Failed to start monitoring' });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 
@@ -314,7 +337,7 @@ router.post('/host-monitoring/stop', requireAuth, (req, res) => {
     const result = stopHostMonitoring();
     res.json({ success: result, message: result ? 'Host monitoring stopped' : 'Host monitoring was not active' });
   } catch (error) {
-    res.status(500).json({ error: error.message || 'Failed to stop monitoring' });
+    res.status(500).json({ error: 'Request failed' });
   }
 });
 
@@ -340,7 +363,7 @@ router.post('/stop-host-monitoring', requireAuth, async (req, res) => {
   } catch (error) {
     logError(`Error stopping monitoring for host:`, error);
     res.status(500).json({
-      error: error.message || 'Failed to stop host monitoring'
+      error: 'Request failed'
     });
   }
 });
@@ -373,7 +396,7 @@ router.get('/closed-hosts', requireAuth, async (req, res) => {
   } catch (error) {
     logError('Error fetching closed hosts:', error);
     res.status(500).json({
-      error: error.message || 'Failed to fetch closed hosts'
+      error: 'Request failed'
     });
   }
 });
@@ -416,7 +439,7 @@ router.get('/host-jobs/:hostname', requireAuth, async (req, res) => {
   } catch (error) {
     logError(`Error fetching jobs for host ${req.params.hostname}:`, error);
     res.status(500).json({
-      error: error.message || 'Failed to fetch jobs for host'
+      error: 'Request failed'
     });
   }
 });
@@ -509,7 +532,7 @@ router.post('/requeue-host-jobs', requireAuth, async (req, res) => {
     }
     logError('Error requeueing jobs for host:', error);
     return res.status(500).json({
-      error: error.message || 'Failed to requeue jobs for host'
+      error: 'Request failed'
     });
   }
 });
