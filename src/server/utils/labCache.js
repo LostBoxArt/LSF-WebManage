@@ -4,6 +4,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import config from '../config/server.config.js';
 import { chownIfConfigured } from './fileOwnership.js';
+import { writeJsonAtomic } from './atomicFile.js';
 import { validateUsername } from './commandSafety.js';
 
 const execFileAsync = promisify(execFile);
@@ -87,7 +88,7 @@ export const updateLabCache = async (usernames) => {
   // Save updated cache
   try {
     await fs.mkdir(path.dirname(LAB_CACHE_FILE), { recursive: true });
-    await fs.writeFile(LAB_CACHE_FILE, JSON.stringify(labCache, null, 2));
+    await writeJsonAtomic(LAB_CACHE_FILE, labCache, 0o600);
     
     // Set proper permissions
     await chownIfConfigured(LAB_CACHE_FILE);

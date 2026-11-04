@@ -1,4 +1,5 @@
 import path from 'path';
+import fs from 'fs';
 
 const rawPort = Number(process.env.PORT || 3001);
 if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
@@ -7,6 +8,17 @@ if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
 const port = rawPort;
 const serverBaseUrl = process.env.SERVER_BASE_URL || `http://localhost:${port}`;
 const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const logDir = process.env.LOG_DIR || path.join(process.cwd(), 'data', 'logs');
+
+// State and log directories are private; the service may run as an unprivileged user.
+for (const dir of [dataDir, logDir]) {
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.chmodSync(dir, 0o700);
+  } catch {
+    // Startup surfaces unwritable paths later with a clearer error.
+  }
+}
 
 // Scheduler intervals must never collapse into a subprocess storm.
 const intervalMs = (raw, fallback, minimum = 60000) => {

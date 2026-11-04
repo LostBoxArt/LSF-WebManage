@@ -59,11 +59,8 @@ router.post('/execute', requireAuth, async (req, res) => {
         return res.status(400).json({ error: 'Invalid payload structure for structured command.' });
       }
 
-      // For TUI, use the username from the payload if provided
-      const isTUI = req.isTrustedTui === true;
-      if (isTUI && commandOrPayload.payload.username) {
-        userName = commandOrPayload.payload.username;
-      }
+      // Attribution comes from the authenticated identity; a TUI caller cannot
+      // choose somebody else's name for the audit log.
 
       if (
         commandOrPayload.actionType === 'OPEN_HOSTS_STRUCTURED' ||
@@ -474,13 +471,15 @@ router.post('/requeue-host-jobs', requireAuth, async (req, res) => {
       });
     }
 
+    // Validate every id before touching the scheduler: no partial requeues.
+    if (jobIds.some((jobId) => !/^\d+$/.test(String(jobId)))) {
+      return res.status(400).json({ error: 'Invalid job id' });
+    }
+
     // Requeue sequentially to avoid hammering mbatchd with many parallel requests
     const results = [];
     for (const jobId of jobIds) {
       try {
-        if (!/^\d+$/.test(String(jobId))) {
-          return res.status(400).json({ error: 'Invalid job id' });
-        }
         const output = await executeShellCommand(`brequeue ${jobId}`);
         results.push({ jobId, success: true, output: (output || '').trim() });
       } catch (err) {

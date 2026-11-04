@@ -12,6 +12,7 @@ User=webmanage
 Group=webmanage
 WorkingDirectory=/opt/lsf-webmanage
 StateDirectory=lsf-webmanage
+StateDirectoryMode=0700
 LogsDirectory=lsf-webmanage
 ExecStart=/usr/bin/node src/server/index.js
 Restart=on-failure
@@ -19,6 +20,9 @@ RestartSec=10
 UMask=0077
 Environment=NODE_ENV=production
 Environment=LSF_ENVDIR=/usr/share/lsf/conf
+Environment=DATA_DIR=/var/lib/lsf-webmanage
+Environment=SESSION_DB_DIR=/var/lib/lsf-webmanage
+Environment=LOG_DIR=/var/log/lsf-webmanage
 # Add your LSF bin directory to PATH if bjobs/bhosts are not on the default path
 # Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/opt/lsf/10.1/linux3.10-glibc2.17-x86_64/bin
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin

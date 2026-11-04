@@ -53,11 +53,13 @@ export const localAdmin = {
   async verify(username, password) {
     const passwordHash = this.getPasswordHashes()[username];
 
-    if (!passwordHash) {
-      return false;
-    }
+    // Compare against a dummy hash for unknown users so response time does not
+    // reveal which local admin accounts exist.
+    const DUMMY_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.6r1HfQ7M9vAq0n9K7i6o5xW9V5e';
+    const hash = passwordHash || DUMMY_HASH;
+    const matches = await bcrypt.compare(password, hash);
 
-    return await bcrypt.compare(password, passwordHash);
+    return Boolean(passwordHash) && matches;
   },
   
   // Function to update password

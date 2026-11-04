@@ -7,7 +7,7 @@
  */
 export const errorHandler = (err, req, res, _next) => {
   console.error('Server error:', err);
-  res.status(500).json({ error: 'Internal Server Error' });
+  res.status(err.status || err.statusCode || 500).json({ error: 'Internal Server Error' });
 };
 
 /**

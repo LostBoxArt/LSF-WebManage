@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import config from '../config/server.config.js';
 import { chownIfConfigured } from './fileOwnership.js';
+import { writeJsonAtomic } from './atomicFile.js';
 import { getCachedUserLabs } from './labCache.js';
 
 // Job usage data directory
@@ -192,9 +193,7 @@ export const saveReport = async (reportName, reportData) => {
     await ensureJobUsageDirs();
     
     const reportPath = path.join(REPORTS_DIR, reportName);
-    const reportContent = JSON.stringify(reportData, null, 2);
-    
-    await fs.writeFile(reportPath, reportContent);
+    await writeJsonAtomic(reportPath, reportData, 0o600);
     
     // Set permissions on report file
     try {

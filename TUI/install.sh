@@ -996,7 +996,7 @@ create_config() {
 create_default_config() {
     log_info "Creating default configuration file..."
     
-    cat > "$CONFIG_FILE" <<EOF
+    (umask 077 && cat > "$CONFIG_FILE") <<EOF
 {
   "apiEndpoint": "http://localhost:3001/api/execute",
   "logFile": "/opt/lsf-webmanage/logs/manage.log",

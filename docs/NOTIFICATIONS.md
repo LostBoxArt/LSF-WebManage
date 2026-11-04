@@ -238,14 +238,11 @@ global: {
 }
 ```
 
-### Batch Windows by Priority
+### Batching
 
-| Priority | Batch Window | Max Batch Size | Behavior |
-|----------|--------------|----------------|----------|
-| CRITICAL | 0ms (disabled) | N/A | Immediate delivery |
-| HIGH | 30 seconds | 5 | Quick grouping |
-| NORMAL | 5 minutes | 10 | Standard batching |
-| LOW | 15 minutes | 20 | Heavy batching |
+Batching is disabled by default (`batching.enabled = false`). When enabled, the
+service groups queued notifications with a single short delay before delivery;
+there are no per-priority windows.
 
 ### Batching Logic
 

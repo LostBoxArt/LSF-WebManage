@@ -49,17 +49,12 @@ cd ..
 
 ### 3. Configure Environment
 
-**Server Configuration**:
-```bash
-# Review and customize
-vi src/server/config/server.config.js
-```
+**Server Configuration**: copy `.env.example` to `.env` and edit the values;
+`src/server/config/server.config.js` only reads those variables. Start with
+`node --env-file=.env src/server/index.js`.
 
-**Key Settings**:
-- Port: Default 3001
-- Session secret: Change for production
-- Email credentials: configure SMTP if needed
-- Email settings: Configure SMTP if needed
+**Key settings**: `PORT`, `SESSION_SECRET`, `ADMIN_GROUP`, `SMTP_*`,
+`TOWER_*`, `ZABBIX_*`, `GRAFANA_*` — see `.env.example`.
 
 ### 4. Setup Local Admin (Optional)
 

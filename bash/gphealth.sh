@@ -21,9 +21,14 @@ show_health() {
         return 1
     fi
 
-    output=$(sudo "$MMHEALTH_BIN" node show -N "$host" 2>&1)
-    echo "$output"
-    logAction "$host" "Health Status Check" "$user_name" "Completed"
+    if output=$(sudo -n "$MMHEALTH_BIN" node show -N "$host" 2>&1); then
+        echo "$output"
+        logAction "$host" "Health Status Check" "$user_name" "Completed"
+    else
+        echo "$output"
+        logAction "$host" "Health Status Check" "$user_name" "ERROR - $output"
+        return 1
+    fi
 }
 
 # Function to resolve health events
@@ -48,13 +53,14 @@ resolve_event() {
     fi
 
     # Run the command with the correct syntax
-    output=$(sudo "$MMHEALTH_BIN" event resolve "$event_name" -N "$node_scope" 2>&1)
-    if [[ "$node_scope" == "all" ]]; then
-        logAction "ALL" "Resolve Health Event" "$user_name" "$event_name resolved on all nodes"
-    else
+    if output=$(sudo -n "$MMHEALTH_BIN" event resolve "$event_name" -N "$node_scope" 2>&1); then
         logAction "$node_scope" "Resolve Health Event" "$user_name" "$event_name resolved"
+        echo "$output"
+    else
+        logAction "$node_scope" "Resolve Health Event" "$user_name" "ERROR - $output"
+        echo "$output"
+        return 1
     fi
-    echo "$output"
 }
 
 # Function to start GPFS

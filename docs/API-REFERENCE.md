@@ -756,7 +756,7 @@ Other mounted endpoints not detailed above. All require a session unless noted.
 
 ## Reports & Analytics
 
-All report endpoints require a session (or a trusted TUI client); only `/api/reports/test` is public.
+All report endpoints require a session (or a trusted TUI client); `/api/reports/test` is the only public one.
 
 ### GET /api/reports/test
 

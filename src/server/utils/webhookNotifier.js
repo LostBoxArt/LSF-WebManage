@@ -54,6 +54,7 @@ const sendToWebhook = async (url, payload) => {
       
       const response = await fetch(url, {
         method: 'POST',
+      signal: AbortSignal.timeout(config.webhook?.timeout || 5000),
         headers: config.webhook.headers,
         body: JSON.stringify(payload),
         timeout: config.webhook.timeout

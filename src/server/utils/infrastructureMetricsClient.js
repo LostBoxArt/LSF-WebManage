@@ -1,5 +1,6 @@
 import config from '../config/server.config.js';
 import https from 'https';
+import http from 'http';
 
 const summaryCache = new Map();
 
@@ -162,7 +163,8 @@ const httpsJsonRequest = (url, { method = 'GET', headers = {}, body = null, time
   new Promise((resolve, reject) => {
     const requestUrl = typeof url === 'string' ? new URL(url) : url;
     const agent = requestUrl.protocol === 'https:' ? new https.Agent({ rejectUnauthorized }) : undefined;
-    const request = https.request(
+    const client = requestUrl.protocol === 'http:' ? http : https;
+    const request = client.request(
       requestUrl,
       {
         method,

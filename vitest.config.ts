@@ -18,6 +18,12 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
+      thresholds: {
+        lines: 40,
+        statements: 40,
+        functions: 35,
+        branches: 35
+      },
       include: ['src/**/*.{js,ts,tsx}'],
       exclude: [
         'src/main.tsx',

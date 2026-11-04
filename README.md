@@ -103,7 +103,7 @@ tests/             Vitest suite
 - [docs/TUI-GUIDE.md](docs/TUI-GUIDE.md) — terminal client
 - [docs/MONITORING.md](docs/MONITORING.md), [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)
 - [docs/zabbix-integration.md](docs/zabbix-integration.md), [docs/ZABBIX-QUICK-START.md](docs/ZABBIX-QUICK-START.md)
-- [docs/HW-STATE.md](docs/HW-STATE.md), [docs/POWER-USAGE-API-IMPLEMENTATION.md](docs/POWER-USAGE-API-IMPLEMENTATION.md)
+- [docs/HW-STATE.md](docs/HW-STATE.md)
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [docs/THEMING.md](docs/THEMING.md), [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 - [docs/ADAPTING.md](docs/ADAPTING.md) — every site assumption and how to change it
 - [docs/INVENTORY.md](docs/INVENTORY.md) — optional asset-enrichment integration (upstream service not published yet)

@@ -47,6 +47,7 @@ monitor_host() {
         # Validate host exists
         if ! bhosts "$host" >/dev/null 2>&1; then
             echo "Error: Host $host not found"
+            failures=$((failures + 1))
             continue
         fi
 
@@ -57,6 +58,7 @@ monitor_host() {
             # Only close if not already closed
             if ! badmin hclose -C "$reason (Monitoring requested by: $user_name)" "$host"; then
                 echo "Error: Failed to close host $host"
+                failures=$((failures + 1))
                 continue
             fi
             
@@ -69,9 +71,12 @@ monitor_host() {
         job_count=$(check_host_jobs "$host")
         if [ "$job_count" == "-1" ]; then
             echo "Error: Could not retrieve job information for host $host"
+            failures=$((failures + 1))
             continue
         fi
     done
+
+    [[ $failures -eq 0 ]]
 }
 
 # Main execution

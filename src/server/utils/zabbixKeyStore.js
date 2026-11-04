@@ -35,6 +35,20 @@ class ZabbixKeyStore {
       const raw = fs.readFileSync(KEYS_FILE, 'utf8');
       const parsed = JSON.parse(raw);
       this.keys = Array.isArray(parsed.keys) ? parsed.keys : [];
+
+      // Migrate any legacy plaintext keys to hashes.
+      let migrated = false;
+      for (const record of this.keys) {
+        if (record.key && !record.keyHash) {
+          record.keyHash = this.hashKey(record.key);
+          record.keyMask = `${record.key.slice(0, 6)}…${record.key.slice(-4)}`;
+          delete record.key;
+          migrated = true;
+        }
+      }
+      if (migrated) {
+        this.saveKeys();
+      }
     } catch (error) {
       logError('ZabbixKeyStore: Failed to load keys file:', error);
       this.keys = [];
@@ -63,11 +77,16 @@ class ZabbixKeyStore {
     return crypto.randomBytes(32).toString('hex');
   }
 
+  hashKey(key) {
+    return crypto.createHash('sha256').update(String(key)).digest('hex');
+  }
+
   createKey({ label, createdBy, expiresAt } = {}) {
     const key = this.generateKey();
     const record = {
       id: crypto.randomUUID(),
-      key,
+      keyHash: this.hashKey(key),
+      keyMask: `${key.slice(0, 6)}…${key.slice(-4)}`,
       label: label || 'zabbix',
       createdBy: createdBy || 'unknown',
       createdAt: new Date().toISOString(),
@@ -80,7 +99,7 @@ class ZabbixKeyStore {
     this.saveKeys();
     logInfo(`ZabbixKeyStore: Created API key ${record.id} (${record.label})`);
 
-    return { key, record: this.toPublicRecord(record, true) };
+    return { key, record: this.toPublicRecord(record, false) };
   }
 
   listKeys() {
@@ -114,7 +133,8 @@ class ZabbixKeyStore {
       return true;
     }
 
-    const record = this.keys.find(item => safeEqual(item.key, candidateKey));
+    const candidateHash = this.hashKey(candidateKey);
+    const record = this.keys.find((item) => safeEqual(item.keyHash, candidateHash));
     if (!record) {
       return false;
     }
@@ -136,7 +156,7 @@ class ZabbixKeyStore {
   toPublicRecord(record, includeKey) {
     return {
       id: record.id,
-      key: includeKey ? record.key : this.maskKey(record.key),
+      key: includeKey ? record.key : (record.keyMask || this.maskKey(record.keyHash)),
       label: record.label,
       createdBy: record.createdBy,
       createdAt: record.createdAt,

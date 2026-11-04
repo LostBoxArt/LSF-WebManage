@@ -29,7 +29,7 @@ npm run build
 ## Code style
 
 - ES modules, no CommonJS in new code.
-- Prettier/ESLint defaults in the repo; run `npm run lint` and fix warnings rather than disabling rules.
+- ESLint config lives in `eslint.config.js`; run `npm run lint` and fix warnings rather than disabling rules.
 - Keep changes scoped. Refactors unrelated to the issue belong in their own pull request.
 
 ## Pull requests

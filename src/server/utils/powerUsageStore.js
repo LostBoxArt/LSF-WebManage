@@ -2,7 +2,8 @@ import fs from 'fs/promises';
 import path from 'path';
 
 const REPORT_FILENAME_REGEX = /^all_vendor_power_cpu_report_(\d{8}_\d{6})\.csv$/;
-const buildHostReportRegex = (host) => new RegExp(`^all_vendor_power_cpu_report_host_${host}_(\\d{8}_\\d{6})\\.csv$`);
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const buildHostReportRegex = (host) => new RegExp(`^all_vendor_power_cpu_report_host_${escapeRegExp(host)}_(\\d{8}_\\d{6})\\.csv$`);
 
 const BMC_SUFFIX = process.env.BMC_HOST_SUFFIX ?? '-ilo';
 

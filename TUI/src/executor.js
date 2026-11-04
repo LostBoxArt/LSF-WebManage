@@ -42,6 +42,17 @@ async function checkServerConnectivity(endpoint, httpsAgent) {
  * @param {Object} config - CLI configuration
  * @returns {Promise<Object>} Command result
  */
+const expandHostRanges = (value) => {
+  const match = String(value).match(/^(.*?)\[(\d+)-(\d+)\]$/);
+  if (!match) return [value];
+  const [, prefix, start, end] = match;
+  const from = Number(start);
+  const to = Number(end);
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 256) return [value];
+  const pad = String(start).length;
+  return Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${String(from + i).padStart(pad, '0')}`);
+};
+
 async function executeCommand(command, args = '', options = {}, config) {
   // Start spinner for loading indication
   const spinner = ora('Executing command...').start();
@@ -160,16 +171,6 @@ async function executeCommand(command, args = '', options = {}, config) {
       const reason = argParts.slice(2).join(' ').replace(/['"]/g, ''); // For close_hosts
       
       // Expand host ranges like node[1-5] before building the payload.
-      const expandHostRanges = (value) => {
-        const match = value.match(/^(.*?)\[(\d+)-(\d+)\]$/);
-        if (!match) return [value];
-        const [, prefix, start, end] = match;
-        const from = Number(start);
-        const to = Number(end);
-        if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 256) return [value];
-        return Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${from + i}`);
-      };
-
       // Parse host pattern into array (basic implementation)
       let hosts = [];
       if (hostPattern) {
@@ -292,6 +293,7 @@ async function executeCommand(command, args = '', options = {}, config) {
     };
   } catch (error) {
     // Handle errors
+    process.exitCode = 1;
     spinner.fail('Command failed');
     
     let errorMessage = 'Unknown error occurred';
@@ -351,5 +353,6 @@ async function executeCommand(command, args = '', options = {}, config) {
 
 module.exports = {
   executeCommand,
-  checkServerConnectivity
+  checkServerConnectivity,
+  expandHostRanges
 }; 

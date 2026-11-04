@@ -448,7 +448,7 @@ When you trigger monitoring:
 
 - **Check Interval**: 60 seconds
 - **Maximum Duration**: 2 weeks (after which monitoring times out)
-- **Reboot Timeout**: 15 minutes (waiting for Ansible Tower callback)
+- **Monitoring timeout**: `MONITORING_TIMEOUT_MS` (default 14 days); Tower callbacks resume the session sooner
 
 ## Troubleshooting
 

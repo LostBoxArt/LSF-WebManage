@@ -1,8 +1,7 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
-import { quoteShellArg } from './commandSafety.js';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 /**
  * Change ownership of a path when FILE_OWNER / FILE_GROUP are configured.
@@ -19,10 +18,17 @@ export const chownIfConfigured = async (target, { recursive = false } = {}) => {
     return;
   }
 
-  const ownerSpec = `${owner}:${group}`;
+  const SAFE_OWNER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
+  if (![owner, group].filter(Boolean).every((value) => SAFE_OWNER.test(value))) {
+    console.warn('Ignoring invalid FILE_OWNER/FILE_GROUP value.');
+    return;
+  }
+
+  const spec = `${owner}:${group}`;
+  const args = recursive ? ['-R', spec, target] : [spec, target];
 
   try {
-    await execAsync(`chown ${recursive ? '-R ' : ''}${ownerSpec} ${quoteShellArg(target)}`);
+    await execFileAsync('chown', args);
   } catch (error) {
     console.warn(`Warning: Could not chown ${target}: ${error.message}`);
   }

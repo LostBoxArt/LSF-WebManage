@@ -9,7 +9,6 @@ This guide covers common issues, their causes, and solutions for the LSF-WebMana
 ## Table of Contents
 
 1. [Authentication Issues](#authentication-issues)
-2. [Auto-Refresh Problems](#auto-refresh-problems)
 3. [Monitoring Issues](#monitoring-issues)
 4. [Notification Problems](#notification-problems)
 5. [LSF Integration Issues](#lsf-integration-issues)
@@ -104,65 +103,6 @@ id username
 
 ---
 
-## Auto-Refresh Problems
-
-### Endless Refresh Loop
-
-**Symptoms**: Page refreshes continuously without stopping
-
-**Cause**: Auto-refresh triggering without proper guards (Fixed in October 2025)
-
-**Solution**: Verify you're using the fixed `useAutoRefresh` hook
-
-**Check**:
-```typescript
-// In useAutoRefresh.ts
-if (!enabled || !hasInitialCheck || isExecuting) {
-  clearRefreshInterval();
-  return;
-}
-```
-
-**Workaround**: Disable and re-enable auto-refresh
-
-### Auto-Refresh Not Working
-
-**Symptoms**: Auto-refresh checkbox enabled but no refreshing occurs
-
-**Possible Causes**:
-1. No initial manual check performed
-2. Component execution state stuck
-3. Interval not set up properly
-
-**Solutions**:
-
-**Perform Initial Check**:
-- Must manually trigger check before enabling auto-refresh
-- Check `hasInitialCheck` state is true
-
-**Reset Component State**:
-- Navigate away and back
-- Refresh page
-- Disable/enable auto-refresh
-
-### Refresh Interval Too Fast/Slow
-
-**Expected**:
-- Default interval is 90 seconds
-- Effective minimum interval is 30 seconds even if a lower value is requested
-
-**Verify**:
-```typescript
-// In useAutoRefresh.ts
-interval = 90000  // 90 seconds default
-Math.max(interval, 30000) // enforced minimum
-```
-
-**Note**:
-- The loop is intentionally non-overlapping: the next refresh is scheduled only after the current one settles.
-- On refresh failure, the loop stops instead of retrying blindly.
-
----
 
 ## Monitoring Issues
 
@@ -233,7 +173,7 @@ bhosts -w hostname
 2. Workflow template missing
 3. Network connectivity issues
 4. Callback URL unreachable
-5. Callback timeout (15 minutes)
+5. Monitoring timeout (`MONITORING_TIMEOUT_MS`, default 14 days)
 
 **Solutions**:
 
@@ -503,12 +443,8 @@ chown -R webmanage:webmanage dist/
 
 **Solution**:
 ```bash
-# Run maintenance script
-npm run maintenance
-
-# Or manually
 npm audit fix
-npm run update-browsers
+npx update-browserslist-db@latest
 ```
 
 ---

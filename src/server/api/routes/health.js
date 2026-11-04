@@ -27,12 +27,23 @@ router.get('/', (req, res) => {
  * Readiness check endpoint
  * GET /api/health/ready
  */
+let readyCache = { at: 0, checks: null };
+
 router.get('/ready', async (req, res) => {
   const checks = {
     logsDir: false,
     lsf: false,
     notifications: true
   };
+
+  // Cache the probe so anonymous callers cannot spawn bhosts on every request.
+  if (readyCache.checks && Date.now() - readyCache.at < 10000) {
+    return res.status(readyCache.checks.logsDir && readyCache.checks.lsf ? 200 : 503).json({
+      status: readyCache.checks.logsDir && readyCache.checks.lsf ? 'ready' : 'degraded',
+      checks: readyCache.checks,
+      timestamp: new Date().toISOString()
+    });
+  }
 
   try {
     await fs.access(config.logs.directory);
@@ -43,13 +54,15 @@ router.get('/ready', async (req, res) => {
 
   try {
     const lsfCheck = await Promise.race([
-      executeShellCommand('bhosts -w -noheader | head -n 1'),
+      executeShellCommand('bhosts -w -noheader | head -n 1', { timeoutMs: 3000 }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('LSF check timeout')), 3000))
     ]);
     checks.lsf = Boolean(lsfCheck);
   } catch {
     checks.lsf = false;
   }
+
+  readyCache = { at: Date.now(), checks };
 
   const allOk = checks.logsDir && checks.lsf;
 

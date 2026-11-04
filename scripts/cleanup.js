@@ -19,8 +19,8 @@ const CLEANUP_PATTERNS = [
   'debug_*.mjs',
   
   // Log files that might accumulate
-  '*.log',
   'logs/*.log',
+  'data/**/*.log',
   
   // Build artifacts that might be stale
   'dist/assets/*.old',

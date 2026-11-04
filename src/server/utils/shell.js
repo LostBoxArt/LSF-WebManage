@@ -95,7 +95,7 @@ export const executeShellCommand = (command, options = {}) => {
     // Verify script exists before executing if it's a bash script
     const scriptPath = modifiedCommand.split(' ')[0];
     if (scriptPath.startsWith(BASH_DIR) && !fs.existsSync(scriptPath)) {
-      return reject(`Script not found: ${scriptPath}`);
+      return reject(new Error(`Script not found: ${scriptPath}`));
     }
     
     // Execute the command

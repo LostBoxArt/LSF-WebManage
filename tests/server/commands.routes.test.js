@@ -325,7 +325,7 @@ describe('commands routes', () => {
     expect(response.body.error).toContain('Invalid payload structure');
   });
 
-  it('uses TUI payload username for structured commands', async () => {
+  it('uses the authenticated identity for structured commands', async () => {
     const { app, executeCommandMock } = await buildCommandsApp();
 
     const payload = {
@@ -343,10 +343,10 @@ describe('commands routes', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(executeCommandMock).toHaveBeenCalledWith(payload, 'tui-user');
+    expect(executeCommandMock).toHaveBeenCalledWith(payload, 'session-user');
   });
 
-  it('uses TUI payload username for structured monitor commands', async () => {
+  it('uses the authenticated identity for structured monitor commands', async () => {
     const { app, executeCommandMock } = await buildCommandsApp();
 
     const payload = {
@@ -367,7 +367,7 @@ describe('commands routes', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(executeCommandMock).toHaveBeenCalledWith(payload, 'monitor-user');
+    expect(executeCommandMock).toHaveBeenCalledWith(payload, 'session-user');
   });
 
   it('rejects legacy commands with shell metacharacters', async () => {

@@ -313,7 +313,7 @@ When `runningJobs === 0`:
 
 **With Reboot** (`shouldReboot: true`):
 1. Trigger Tower automation workflow
-2. Wait for Tower callback (15-minute timeout)
+2. Wait for the Tower callback
 3. On callback success:
    - If `shouldOpen: true`:
      - Wait for configured LSF initialization delay (default: 6 minutes)
@@ -542,7 +542,7 @@ Logged but not notified to reduce noise.
 {
   "type": "ERROR",
   "priority": "CRITICAL",
-  "message": "Tower callback timeout for node373 after 15 minutes",
+  "message": "Monitoring timed out for node373",
   "details": "Host remains closed. Manual verification required."
 }
 ```
@@ -639,7 +639,7 @@ Response:
 
 ### Logging
 
-All monitoring events are logged to `/var/log/lsf-webmanage/manage.log`:
+All monitoring events are logged to `LOG_DIR/manage.log` (default `data/logs/manage.log`):
 
 ```
 2026-01-15 14:00:00 - INFO - Started monitoring session monitor_123 for host node373
@@ -673,7 +673,6 @@ All monitoring events are logged to `/var/log/lsf-webmanage/manage.log`:
 ## Future Enhancements
 
 ### Planned Features
-- Web UI dashboard for active monitoring sessions
 - Historical analytics and trends
 - Predictive maintenance based on job patterns
 - Integration with additional automation platforms

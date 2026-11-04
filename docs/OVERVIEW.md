@@ -244,7 +244,6 @@ This documentation is organized by topic for easy navigation:
 - **[zabbix-integration.md](zabbix-integration.md)** - Zabbix integration details
 - **[ZABBIX-QUICK-START.md](ZABBIX-QUICK-START.md)** - Quick setup guide
 - **[HW-STATE.md](HW-STATE.md)** - Hardware state reports from vendor APIs
-- **[POWER-USAGE-API-IMPLEMENTATION.md](POWER-USAGE-API-IMPLEMENTATION.md)** - Power usage reporting API
 
 ## Getting Started
 

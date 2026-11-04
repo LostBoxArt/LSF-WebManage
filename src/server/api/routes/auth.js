@@ -10,35 +10,38 @@ const LOGIN_MAX_ATTEMPTS = 10;
 const loginAttempts = new Map();
 
 const loginAttemptKey = (req, username) => `${req.ip || 'unknown'}|${String(username || '').toLowerCase()}`;
+const ipAttemptKey = (req) => `ip:${req.ip || 'unknown'}`;
+
+const entryActive = (entry) => Boolean(entry) && entry.expiresAt > Date.now();
 
 const isLoginThrottled = (req, username) => {
-  const key = loginAttemptKey(req, username);
-  const entry = loginAttempts.get(key);
-  if (!entry) return false;
-  if (entry.expiresAt <= Date.now()) {
-    loginAttempts.delete(key);
-    return false;
-  }
-  return entry.count >= LOGIN_MAX_ATTEMPTS;
+  const perUser = loginAttempts.get(loginAttemptKey(req, username));
+  const perIp = loginAttempts.get(ipAttemptKey(req));
+  return (entryActive(perUser) && perUser.count >= LOGIN_MAX_ATTEMPTS)
+    || (entryActive(perIp) && perIp.count >= LOGIN_MAX_ATTEMPTS * 3);
 };
 
 const recordFailedLogin = (req, username) => {
-  const key = loginAttemptKey(req, username);
+  for (const key of [loginAttemptKey(req, username), ipAttemptKey(req)]) {
+    recordAttempt(key);
+  }
+};
+
+const recordAttempt = (key) => {
   const now = Date.now();
   const entry = loginAttempts.get(key);
   if (!entry || entry.expiresAt <= now) {
     loginAttempts.set(key, { count: 1, expiresAt: now + LOGIN_WINDOW_MS });
-    return;
+  } else {
+    entry.count += 1;
   }
-  entry.count += 1;
 
-  // Bound the map so unique keys cannot grow memory forever.
-  if (loginAttempts.size > 10000) {
-    for (const [key, value] of loginAttempts) {
-      if (value.expiresAt <= now) {
-        loginAttempts.delete(key);
-      }
-    }
+  // Hard cap: drop the oldest entries when the map grows.
+  if (loginAttempts.size > 5000) {
+    const oldest = [...loginAttempts.entries()]
+      .sort((a, b) => a[1].expiresAt - b[1].expiresAt)
+      .slice(0, 1000);
+    for (const [oldKey] of oldest) loginAttempts.delete(oldKey);
   }
 };
 

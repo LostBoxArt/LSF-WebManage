@@ -25,7 +25,7 @@ const router = express.Router();
  * Simple test route to verify router is working
  * Public test endpoint (no auth required)
  */
-router.get('/test', requireAuth, (req, res) => {
+router.get('/test', (req, res) => {
   res.json({ message: 'Reports router is working!', timestamp: new Date().toISOString() });
 });
 
@@ -244,7 +244,7 @@ router.post('/generate', async (req, res) => {
 /**
  * GET /api/reports/info
  * Get job usage monitoring and storage status
- * This endpoint is deliberately NOT authenticated to allow external monitoring
+ * Requires a session, like the rest of the reports router.
  */
 router.get('/info', async (req, res) => {
   try {
@@ -343,7 +343,6 @@ router.get('/raw/:type/:filename', async (req, res) => {
 /**
  * POST /api/reports/update-labs
  * Manually trigger lab cache update (for immediate refresh)
- * Public endpoint to allow manual updates when needed
  */
 router.post('/update-labs', async (req, res) => {
   try {
@@ -483,7 +482,6 @@ const formatHostReportAsCSV = (report, scope = 'top') => {
 /**
  * POST /api/reports/download
  * Download report CSV (users or hosts). Body: { type: 'weekly'|'monthly'|'weekly-hosts'|'monthly-hosts', scope?: 'top'|'all' }
- * Public endpoint to match client download behavior
  */
 router.post('/download', async (req, res) => {
   try {
@@ -548,7 +546,6 @@ router.post('/download', async (req, res) => {
 /**
  * GET /api/reports/export/:type/:period/:format
  * Export report data in CSV format
- * Public endpoint to allow direct access
  */
 router.get('/export/:reportType/:period/:format', async (req, res) => {
   try {

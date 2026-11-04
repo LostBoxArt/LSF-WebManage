@@ -215,7 +215,7 @@ Defaults live in `src/config.js`; override them with `-c/--config` or `~/.lsf-we
 - `logFile`: Local log file for debug information
 - `certificatePath`: SSL certificate for HTTPS endpoints
 - `debug`: Enable detailed logging including command conversion
-- `rejectUnauthorized`: SSL certificate validation (set false for internal servers)
+- `rejectUnauthorized`: SSL certificate validation (leave true; set false only for self-signed test hosts)
 
 ## Architecture Overview
 

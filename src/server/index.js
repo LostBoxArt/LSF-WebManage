@@ -7,13 +7,15 @@ import { startJobUsageMonitoring } from './services/command.service.js';
 import { startHostMonitoring } from './utils/hostMonitor.js';
 import { logInfo } from './utils/logger.js';
 import { startPowerUsageScheduler } from './utils/powerUsageScheduler.js';
-import { startHwStateScheduler } from './utils/hwStateScheduler.js';
+import { startHwStateScheduler, stopHwStateScheduler } from './utils/hwStateScheduler.js';
+import { stopPowerUsageScheduler } from './utils/powerUsageScheduler.js';
+import { stopHostMonitoring } from './utils/hostMonitor.js';
 
 const port = config.port;
 const host = process.env.HOST || '127.0.0.1';
 
 // Start the server
-app.listen(port, host, () => {
+const server = app.listen(port, host, () => {
   logInfo(`Server running on ${host}:${port}`);
 
   // Host monitoring manager automatically loads saved state
@@ -32,3 +34,15 @@ app.listen(port, host, () => {
   // Start periodic hardware state refresh (HPE / Dell / Lenovo)
   startHwStateScheduler(config.hardware);
 }); 
+
+
+const shutdown = () => {
+  stopHostMonitoring();
+  stopHwStateScheduler();
+  stopPowerUsageScheduler();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

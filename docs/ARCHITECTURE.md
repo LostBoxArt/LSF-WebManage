@@ -59,15 +59,13 @@ LSF-WebManage uses a modern full-stack architecture with React + TypeScript on t
 - **Build Tool**: Vite 6.4
 - **Styling**: Tailwind CSS 3.4 with custom enterprise theme
 - **State Management**: React Hooks (useState, useEffect, useCallback, useRef)
-- **HTTP Client**: Axios 1.20 with custom API wrapper
-- **UI Libraries**: 
-  - Radix UI (Dialog, Select components)
-  - Lucide React (Icons)
-  - react-hot-toast (Notifications)
-  - cmdk (Command menu)
+- **HTTP Client**: browser `fetch` through `src/server/api.ts`
+- **UI Libraries**:
+  - Radix UI (Dialog)
+  - Lucide React (icons)
 
 ### Backend
-- **Runtime**: Node.js 20+ (required by nodemailer 10; production runs Node 23)
+- **Runtime**: Node.js 22.12+
 - **Framework**: Express.js 4.22
 - **Authentication**: 
   - express-session 1.19 (session management)
@@ -111,11 +109,6 @@ App (src/App.tsx)
 ```
 
 ### Key Components
-
-#### OperationsConsole
-**Location**: `src/components/operations/OperationsConsole.tsx`
-
-Compatibility export for the authenticated shell. It currently re-exports `OperationsConsole` so older imports continue to work.
 
 #### OperationsConsole
 **Location**: `src/components/operations/OperationsConsole.tsx`
@@ -226,34 +219,12 @@ interface OperationsConsoleState {
 #### HW State Path
 
 - `HwStateSection` (`src/components/operations/HwStateSection.tsx`) fetches `/api/hw-state` lazily via `useHwStateData`, only while the tab is active
-- `hwStateScheduler` runs `scripts/hw_state_report.py` every 15 minutes; the collector polls HPE OneView, Dell OpenManage Enterprise and Lenovo XClarity and writes a JSON snapshot
+- `hwStateScheduler` runs `scripts/hw_state_report.py` on the configured interval (15 minutes by default when enabled); the collector polls HPE OneView, Dell OpenManage Enterprise and Lenovo XClarity and writes a JSON snapshot
 - `hwStateStore` serves the newest snapshot behind a per-directory TTL cache and enriches it with live LSF status
 - Hardware data is additive only and read-only: no HW State path issues a write to a vendor appliance, and a vendor, snapshot or LSF failure degrades the payload rather than failing the request
 - Cluster membership comes from LSF, so hosts missing from every vendor manager surface as `unmanaged`
 - See `docs/HW-STATE.md`
 
-#### useAutoRefresh
-**Location**: `src/hooks/useAutoRefresh.ts`
-
-Manages automatic refresh intervals with safety guarantees:
-```typescript
-interface UseAutoRefreshProps {
-  enabled: boolean;
-  interval?: number;          // default: 90000ms (90 seconds)
-  onRefresh: () => Promise<void>;
-  isExecuting?: boolean;
-  hasInitialCheck?: boolean;  // requires manual check before enabling
-}
-
-const { isActive, clearInterval } = useAutoRefresh({ ... });
-```
-
-**Safety Features**:
-- Requires initial manual check before enabling
-- Enforces a minimum 30-second interval
-- Prevents overlapping refreshes by scheduling the next run only after the current refresh completes
-- Automatic cleanup on unmount
-- Stops the loop after refresh failures instead of continuing in an unknown state
 
 ### State Management Patterns
 
@@ -412,7 +383,7 @@ For host-specific RUN-job lookups, the primary path now uses LSF host filtering 
 **Tower Integration**:
 - Triggers Ansible Tower workflow for automated reboots
 - Waits for Tower callback before reopening host
-- 15-minute callback timeout with fallback notifications
+- Callback resumes the session; sessions fall back to the monitoring timeout
 - Configured LSF initialization delay before reopen (default: 6 minutes)
 
 ### Monitoring Systems
@@ -654,7 +625,6 @@ Production Server (localhost:3001)
 - React.memo() for expensive components
 - Lazy loading for large tables
 - Skeleton loaders for better perceived performance
-- Debounced auto-refresh intervals
 
 ### Backend Optimizations
 - Parallel GPU status queries (Promise.all)
@@ -689,7 +659,7 @@ Production Server (localhost:3001)
 - Route contract tests for `/api/auth`, `/api/execute` flows, Zabbix routes, reports routes, health routes, and logs routes
 - Middleware tests for session auth and API-key rate limiting/authentication
 - Utility/service tests for shell command mapping, LSF parsing, action mapping, log parsing, and auth service behavior
-- Frontend tests for `useAutoRefresh`, `useCommandExecution`, and API client request/error handling
+- Frontend tests for `useCommandExecution` and API client request/error handling
 - CI pipeline in `.github/workflows/ci.yml` running lint, coverage tests, and production build on push/PR
 
 ### Remaining Gaps

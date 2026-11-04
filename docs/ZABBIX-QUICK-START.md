@@ -142,7 +142,7 @@ Zabbix Alert → API Call → Close Host → Monitor Jobs →
 - Check interval: 60 seconds
 - Max duration: 2 weeks
 - Reopen delay after reboot callback: default 6 minutes (configurable)
-- Reboot timeout: 15 minutes
+- Monitoring timeout: `MONITORING_TIMEOUT_MS` (default 14 days); no fixed callback timer
 
 ## 📝 Zabbix Webhook Setup
 
