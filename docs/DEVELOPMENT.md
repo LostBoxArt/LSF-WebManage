@@ -13,7 +13,7 @@ This guide covers development setup, workflows, and guidelines for contributing 
 - **Node.js**: 22.12 or higher (production runtime needs 20+ for nodemailer 10; the Vitest 5 test runner needs 22.12+)
 - **npm**: 9.x or higher (comes with Node.js)
 - **Git**: For version control
-- **System Access**: LDAP authentication infrastructure
+- **System Access**: system-account authentication infrastructure
 - **LSF Access**: IBM Spectrum LSF for testing
 - **SSH Access**: For GPU status checks
 
@@ -293,7 +293,7 @@ Then walk the affected console surfaces by hand, because lint/build/test alone w
 - misleading overview metrics
 - wrong priority signals
 - bad scope defaults in host actions
-- environment-specific LDAP/GPFS/runtime issues
+- environment-specific system-account/GPFS/runtime issues
 
 **Watch mode**:
 ```bash
@@ -329,7 +329,7 @@ Automated tests reduce manual QA load, but production integration still needs a 
 
 **Authentication & Session**:
 - [ ] Local admin login
-- [ ] LDAP login
+- [ ] system-account login
 - [ ] Session persistence after page reload
 - [ ] Logout
 
@@ -418,7 +418,7 @@ Run repository and deploy steps as the account that owns the checkout, not as `r
 systemctl stop lsf-webmanage.service
 
 # Repo update + build as the service account
-runuser -l lsf-webmanage -c 'cd /opt/lsf-webmanage && git pull --ff-only && npm ci && npm run build'
+runuser -l webmanage -c 'cd /opt/lsf-webmanage && git pull --ff-only && npm ci && npm run build'
 
 # Start as root (systemd context)
 systemctl start lsf-webmanage.service

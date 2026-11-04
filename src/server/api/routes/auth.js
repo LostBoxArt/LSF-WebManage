@@ -47,6 +47,7 @@ const recordAttempt = (key) => {
 
 const clearLoginAttempts = (req, username) => {
   loginAttempts.delete(loginAttemptKey(req, username));
+  loginAttempts.delete(ipAttemptKey(req));
 };
 
 /**

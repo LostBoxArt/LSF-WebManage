@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 // Group names in this cluster's directory follow <lab><LAB_GROUP_SUFFIX>
 const LAB_GROUP_SUFFIX = process.env.LAB_GROUP_SUFFIX || '-grp';
-const LAB_GROUP_PATTERN = new RegExp('^([^-]+)' + LAB_GROUP_SUFFIX.replace(/-/g, '\\-') + '$');
+const LAB_GROUP_PATTERN = new RegExp('^([^-]+)' + LAB_GROUP_SUFFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
 
 export const LAB_CACHE_FILE = path.join(config.storage.dataDir, 'reports', 'user-labs.json');
 
@@ -103,26 +103,6 @@ export const updateLabCache = async (usernames) => {
 };
 
 /**
- * Get lab for a user from cache
- * @param {string} username - Username to lookup
- * @returns {Promise<string>} Lab name or 'unknown'
- */
-export const getCachedUserLab = async (username) => {
-  try {
-    const cacheData = await fs.readFile(LAB_CACHE_FILE, 'utf8');
-    const labCache = JSON.parse(cacheData);
-    
-    if (labCache[username]) {
-      return labCache[username].lab;
-    }
-    
-    return 'unknown';
-  } catch (error) {
-    return 'unknown';
-  }
-};
-
-/**
  * Get labs for multiple users from cache
  * @param {string[]} usernames - List of usernames
  * @returns {Promise<Object>} Object mapping username -> lab
@@ -145,20 +125,6 @@ export const getCachedUserLabs = async (usernames) => {
       result[username] = 'unknown';
     });
     return result;
-  }
-};
-
-/**
- * Check if lab cache needs updating (older than 1 day)
- * @returns {Promise<boolean>} True if cache needs updating
- */
-export const shouldUpdateLabCache = async () => {
-  try {
-    const stats = await fs.stat(LAB_CACHE_FILE);
-    const hoursSinceUpdate = (Date.now() - stats.mtime.getTime()) / (1000 * 60 * 60);
-    return hoursSinceUpdate > 24; // Update daily
-  } catch (error) {
-    return true; // Update if file doesn't exist
   }
 };
 

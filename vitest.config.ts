@@ -20,10 +20,10 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
       thresholds: {
-        lines: 42,
-        statements: 42,
-        functions: 35,
-        branches: 35
+        lines: 43,
+        statements: 43,
+        functions: 40,
+        branches: 40
       },
       include: ['src/**/*.{js,ts,tsx}'],
       exclude: [

@@ -28,7 +28,7 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 
 ## Requirements
 
-- **Node.js 22.12 or newer** — the server runs on Node 20+, but the build and test toolchain needs 22.12+ (CI runs 22)
+- **Node.js 22.12 or newer** — the server, build and test toolchain require Node 22.12+ (CI runs 22)
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
 - **IBM Spectrum Scale** CLI under `/usr/lpp/mmfs/bin` for storage health; GPFS actions use `sudo -n mmhealth`/`mmstartup`, so grant the service account passwordless sudo for those two binaries (optional)
 - **Linux host** — the backend shells out to LSF utilities and reads system accounts
@@ -48,7 +48,7 @@ chmod 600 .env   # holds the session secret and integration tokens
 printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
 
 # 2. create a local admin (writes a bcrypt hash into .env)
-npm run setup-admin -- 'your-password'
+printf '%s\n' 'your-password' | npm run setup-admin  # password never enters shell history
 
 npm run build
 node --env-file=.env src/server/index.js

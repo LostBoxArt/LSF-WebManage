@@ -54,12 +54,12 @@ LSF-WebManage is a comprehensive web-based interface for managing and monitoring
 - **Frontend**: React 18 + TypeScript + Vite
 - **Backend**: Node.js 20+ with Express.js
 - **Styling**: Tailwind CSS with custom enterprise theme
-- **Authentication**: Session-based with LDAP integration
+- **Authentication**: Session-based with system-account integration
 - **Build System**: Vite with PostCSS and Tailwind
 
 ### Key Design Principles
 1. **Unified Backend**: Single API serves both web and terminal interfaces
-2. **Security First**: LDAP authentication with group-based authorization
+2. **Security First**: system-account authentication with group-based authorization
 3. **Operational Safety**: Enhanced validation and confirmation workflows
 4. **Real-time Updates**: Server-Sent Events (SSE) for live status streaming
 5. **State Persistence**: Critical monitoring state survives restarts
@@ -68,7 +68,7 @@ LSF-WebManage is a comprehensive web-based interface for managing and monitoring
 ## Current Features (Production)
 
 ### Authentication & Security
-- ✅ LDAP integration with `ADMIN_GROUP` group requirement
+- ✅ system-account integration with `ADMIN_GROUP` group requirement
 - ✅ Local admin fallback for emergency access
 - ✅ Session-based authentication with `SESSION_MAX_AGE_MS` (default 24 hours)
 - ✅ API key authentication for external integrations (Zabbix)
@@ -128,8 +128,6 @@ LSF-WebManage/
 │   └── assets/               # Static assets
 ├── bash/                     # System administration scripts
 │   ├── check.sh              # Host status checking
-│   ├── monitor_host.sh       # Host monitoring initiation
-│   ├── gphealth.sh           # GPFS health checking
 │   └── log_utils.sh          # Logging utilities
 ├── TUI/                      # Terminal User Interface
 │   ├── bin/manage-cli.js     # CLI entry point

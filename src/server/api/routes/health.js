@@ -105,7 +105,7 @@ router.post('/tower/callback', (req, res, next) => {
   if (
     !expectedToken ||
     !providedToken ||
-    providedToken.length !== expectedToken.length ||
+    Buffer.byteLength(providedToken) !== Buffer.byteLength(expectedToken) ||
     !crypto.timingSafeEqual(Buffer.from(providedToken), Buffer.from(expectedToken))
   ) {
     return res.status(401).json({ error: 'Unauthorized callback' });

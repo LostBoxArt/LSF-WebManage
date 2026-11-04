@@ -45,7 +45,7 @@ npm install
   "apiEndpoint": "http://localhost:3001/api/execute",
   "certificatePath": "",
   "rejectUnauthorized": true,
-  "logFile": "/opt/lsf-webmanage/logs/manage.log",
+  "logFile": "~/.lsf-webmanage.log",
   "debug": false
 }
 ```

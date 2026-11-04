@@ -26,6 +26,8 @@ const readPassword = async () => {
           resolve(value);
         } else if (char === '\u0003') {
           process.exit(1);
+        } else if (char === '\u007f' || char === '\b') {
+          value = value.slice(0, -1);
         } else {
           value += char;
         }

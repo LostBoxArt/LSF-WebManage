@@ -36,7 +36,7 @@ LSF-WebManage uses a modern full-stack architecture with React + TypeScript on t
               ▼                 ▼                 ▼
 ┌──────────────────┐  ┌─────────────────┐  ┌────────────────┐
 │ Command Service  │  │ Notification    │  │ Auth Service   │
-│ - LSF Commands   │  │ Service         │  │ - LDAP         │
+│ - LSF Commands   │  │ Service         │  │ - system-account         │
 │ - GPU Checks     │  │ - Console       │  │ - Local Admin  │
 │ - GPFS Ops       │  │ - Webhooks      │  │ - Sessions     │
 └────────┬─────────┘  │ - Email         │  └────────────────┘
@@ -272,7 +272,7 @@ src/server/
 │       ├── tower.js      # Tower callbacks
 │       └── zabbix.js     # Zabbix integration
 ├── services/             # Business logic layer
-│   ├── auth.service.js   # LDAP & local admin auth
+│   ├── auth.service.js   # system-account & local admin auth
 │   ├── command.service.js # Command execution logic
 │   └── log.service.js    # Log management
 ├── middleware/           # Express middleware
@@ -300,13 +300,13 @@ src/server/
 
 **Methods**:
 - `verifyLocalAdmin(username, password)` - Check against configured local admin
-- `verifyLdap(username, password)` - LDAP authentication with group check
+- `verifyLdap(username, password)` - system-account authentication with group check
 - `createSession(req, username, isLocalAdmin)` - Initialize session
 - `destroySession(req)` - End session
 - `isAuthenticated(req)` - Check session validity
 - `getCurrentUser(req)` - Get user info from session
 
-**LDAP Authentication Flow**:
+**system-account Authentication Flow**:
 1. Verify user exists via `getent passwd <username>`
 2. Check group membership: `id -Gn <username>` must list the configured `ADMIN_GROUP`
 3. Validate password: `echo "<password>" | su <username> -c "exit"`
@@ -328,7 +328,7 @@ src/server/
 Shared shell-safety helpers:
 - Validates hostnames and usernames against strict allow-lists
 - Quotes shell arguments before they are passed to `exec`
-- Used by shell command mappings, LSF admin wrappers, and LDAP pre-checks
+- Used by shell command mappings, LSF admin wrappers, and system-account pre-checks
 
 #### Host Data Helpers
 **Location**: `src/server/utils/hostData.js`
@@ -522,7 +522,7 @@ Commands executed via shell:
 1. **Session-Based Auth** (Web & TUI):
    - express-session with httpOnly cookies
    - 24-hour session timeout with rolling refresh
-   - LDAP integration with group validation (`ADMIN_GROUP`)
+   - system-account integration with group validation (`ADMIN_GROUP`)
    - Local admin fallback
 
 2. **API Key Auth** (External integrations):
@@ -534,7 +534,7 @@ Commands executed via shell:
 
 **Group-Based Access**:
 - All users must be members of the configured `ADMIN_GROUP` group
-- Verified during LDAP authentication
+- Verified during system-account authentication
 - No role-based permissions (all authenticated users have same access)
 
 **Public Endpoints** (no auth required):

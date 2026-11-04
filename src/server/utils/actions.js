@@ -130,13 +130,6 @@ export const ACTIONS = {
 };
 
 /**
- * List of actions that should trigger notifications
- */
-export const IMPORTANT_ACTIONS = Object.keys(ACTIONS).filter(
-  action => ACTIONS[action].isImportant
-);
-
-/**
  * Get a descriptive name for an action
  * 
  * @param {string} action - The action code

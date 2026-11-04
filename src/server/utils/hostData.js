@@ -22,28 +22,3 @@ export const parseClosedHostsOutput = (output) => {
       reason: groups.reason.trim()
     }));
 };
-
-export const extractExecHosts = (execHostValue) => {
-  return String(execHostValue || '')
-    .split(/[:+,]/)
-    .map((segment) => segment.trim())
-    .filter(Boolean)
-    .map((segment) => segment.match(HOST_SEGMENT_PATTERN)?.[0] || '')
-    .filter(Boolean);
-};
-
-export const jobRunsOnHost = (execHostValue, hostname) => {
-  const normalizedTarget = normalizeHost(hostname);
-  if (!normalizedTarget) {
-    return false;
-  }
-
-  return extractExecHosts(execHostValue).some((entry) => {
-    const normalizedEntry = normalizeHost(entry);
-    return normalizedEntry === normalizedTarget || normalizedEntry.startsWith(`${normalizedTarget}.`);
-  });
-};
-
-export const filterJobsForHost = (records, hostname) => {
-  return (records || []).filter((job) => jobRunsOnHost(job.EXEC_HOST, hostname));
-};

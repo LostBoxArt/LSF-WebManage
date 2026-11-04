@@ -23,7 +23,7 @@ Used for web and TUI access.
 
 **Authentication Flow**:
 1. POST credentials to `/api/auth/login`
-2. Server validates via LDAP or local admin
+2. Server validates via system-account or local admin
 3. Session cookie set automatically
 4. Cookie included in subsequent requests
 
@@ -67,7 +67,7 @@ X-API-Key: your-api-key-here
 
 ### POST /api/auth/login
 
-Authenticate a user via LDAP or local admin credentials.
+Authenticate a user via system-account or local admin credentials.
 
 **Authentication**: None required (login endpoint)
 
@@ -101,8 +101,8 @@ Local admin logins return the same `success` flag with a `message` instead of
 
 **Authentication Logic**:
 1. Check local admin credentials first
-2. If username matches local admin but password fails, skip LDAP
-3. Otherwise, try LDAP authentication with group validation
+2. If username matches local admin but password fails, skip system-account
+3. Otherwise, try system-account authentication with group validation
 4. Create session on success
 
 ### POST /api/auth/logout
@@ -760,11 +760,9 @@ Other mounted endpoints not detailed above. All require a session unless noted.
 
 ## Reports & Analytics
 
-All report endpoints require a session (or a trusted TUI client); `/api/reports/test` is the only public one.
+All report endpoints require a session (or a trusted TUI client).
 
-### GET /api/reports/test
 
-Simple test endpoint to verify reports router.
 
 **Response** (200):
 ```json
@@ -940,6 +938,10 @@ Monitoring endpoints require API key authentication. Admin key management endpoi
 ```
 X-API-Key: your-zabbix-api-key
 ```
+
+### DELETE /api/zabbix/keys/:id
+
+Revoke an API key (local admin session required). Returns the masked key record.
 
 ### POST /api/zabbix/keys
 

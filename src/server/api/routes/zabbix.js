@@ -52,18 +52,22 @@ router.post('/keys', requireLocalAdmin, (req, res) => {
  * List existing API keys (masked) for Zabbix integration (local admin only)
  */
 router.get('/keys', requireLocalAdmin, (req, res) => {
+  return res.status(200).json({
+    success: true,
+    keys: zabbixKeyStore.listKeys()
+  });
+});
 
+/**
+ * DELETE /api/zabbix/keys/:id
+ * Revoke an API key (local admin only)
+ */
 router.delete('/keys/:id', requireLocalAdmin, (req, res) => {
   const record = zabbixKeyStore.revokeKey(req.params.id);
   if (!record) {
     return res.status(404).json({ error: 'Key not found' });
   }
-  res.json({ success: true, key: record });
-});
-  return res.status(200).json({
-    success: true,
-    keys: zabbixKeyStore.listKeys()
-  });
+  return res.json({ success: true, key: record });
 });
 
 /**

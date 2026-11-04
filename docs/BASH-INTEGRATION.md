@@ -23,25 +23,7 @@ LSF-WebManage integrates with several bash scripts to perform system operations 
 ./check.sh --closed --sort jobs
 ```
 
-### monitor_host.sh (standalone helper)
-**Purpose**: Initiate host monitoring
 
-**Function**: Close host(s) and validate initial state before background monitoring
-
-**Usage**:
-```bash
-./monitor_host.sh <hostname> <username> <reason> [--no-log]
-```
-
-### gphealth.sh
-**Purpose**: GPFS health operations
-
-**Functions**: Wrapper for GPFS-related mmhealth commands
-
-**Usage**:
-```bash
-./gphealth.sh <action> <nodes>
-```
 
 ### log_utils.sh
 **Purpose**: Shared logging utilities
@@ -144,93 +126,7 @@ Total closed hosts found: 3
 ./check.sh --closed --sort jobs
 ```
 
-### monitor_host.sh (standalone helper)
 
-Initiates monitoring sessions for maintenance operations.
-
-**Purpose**: Close host(s) and validate initial state before backend takes over monitoring
-
-**Implementation**:
-```bash
-monitor_host() {
-    local hosts="$1"
-    local user_name="$2"
-    local reason="$3"
-    
-    # Convert space-separated hosts into array
-    IFS=' ' read -r -a host_array <<< "$hosts"
-    
-    # Process each host
-    for host in "${host_array[@]}"; do
-        # Validate host exists
-        if ! bhosts "$host" >/dev/null 2>&1; then
-            echo "Error: Host $host not found"
-            continue
-        fi
-        
-        # Check current status
-        current_status=$(bhosts -w "$host" 2>/dev/null | awk 'NR==2 {print $2}')
-        
-        if [ "$current_status" != "closed_Adm" ]; then
-            # Close the host
-            if ! badmin hclose -C "$reason (Monitoring requested by: $user_name)" "$host"; then
-                echo "Error: Failed to close host $host"
-                continue
-            fi
-            echo "Host $host closed for monitoring by $user_name. Reason: $reason"
-        else
-            echo "Host $host is already closed, continuing with monitoring"
-        fi
-        
-        # Check for running jobs
-        job_count=$(check_host_jobs "$host")
-        if [ "$job_count" == "-1" ]; then
-            echo "Error: Could not retrieve job information for host $host"
-            continue
-        fi
-    done
-}
-```
-
-**Notes**:
-- Script validates host existence before proceeding
-- Closes host if not already closed
-- Returns initial job count
-- Background monitoring handled by `hostMonitoringManager.js`
-
-**Command Line Usage**:
-```bash
-./monitor_host.sh node373 admin "GPU driver update"
-./monitor_host.sh "node100 node101" admin "Batch maintenance" --no-log
-```
-
-### gphealth.sh
-
-GPFS health and management operations.
-
-**Purpose**: Wrapper for GPFS mmhealth and mmstartup commands
-
-**Supported Actions**:
-- `show_health` - Display node health
-- `resolve_event` - Resolve health events
-- `start_gpfs` - Start GPFS on nodes
-
-**Command Mapping**:
-```bash
-manage_gpfs show_health <nodes>  → sudo mmhealth node show -N <nodes>
-manage_gpfs resolve_event <eventId> <nodes>  → sudo mmhealth event resolve <eventId> -N <nodes>
-manage_gpfs start_gpfs <nodes>  → sudo mmstartup -N <nodes>
-```
-
-**Example Usage**:
-```bash
-# Via API (actual execution)
-manage_gpfs show_health node800,node801
-manage_gpfs resolve_event 12345 node800
-manage_gpfs start_gpfs node800,node801,node802
-```
-
----
 
 ## Integration with Backend
 
@@ -268,7 +164,7 @@ export const executeShellCommand = (command) => {
 
 Note:
 - The primary Web and TUI monitor-host flows no longer depend on this string path; they use the structured `MONITOR_HOST_STRUCTURED` API contract.
-- `monitor_host ...` is not a legacy string command: the API only accepts `MONITOR_HOST_STRUCTURED`. `bash/monitor_host.sh` is a standalone administrator helper.
+- `monitor_host ...` is not a legacy string command: the API only accepts `MONITOR_HOST_STRUCTURED`.
 
 ### GPFS Stream Handling
 

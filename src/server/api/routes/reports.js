@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
-import { getIsoWeekDate } from '../../utils/isoWeek.js';
+import { getIsoWeekDate, getIsoWeekString } from '../../utils/isoWeek.js';
 import { 
   generateWeeklyReport, 
   generateMonthlyReport, 
@@ -55,8 +55,14 @@ router.get('/weekly/:period?', async (req, res) => {
       weekDate = getIsoWeekDate(year, week);
     }
     
-    const report = await generateWeeklyReport(weekDate, forceRefresh);
-    
+    const report = await loadReport(`weekly-${getIsoWeekString(weekDate)}.json`);
+    if (!report) {
+      return res.status(404).json({
+        error: 'Report not generated yet',
+        hint: 'Use POST /api/reports/generate or /api/reports/download to create it'
+      });
+    }
+
     res.json({
       success: true,
       report,
@@ -107,8 +113,15 @@ router.get('/monthly/:period?', async (req, res) => {
       monthDate = new Date(year, month - 1, 1);
     }
     
-    const report = await generateMonthlyReport(monthDate, forceRefresh);
-    
+    const monthKey = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, '0')}`;
+    const report = await loadReport(`monthly-${monthKey}.json`);
+    if (!report) {
+      return res.status(404).json({
+        error: 'Report not generated yet',
+        hint: 'Use POST /api/reports/generate or /api/reports/download to create it'
+      });
+    }
+
     res.json({
       success: true,
       report,
@@ -391,6 +404,12 @@ router.post('/update-labs', async (req, res) => {
  * @param {string} type - 'users', 'labs', or 'comprehensive'
  * @returns {string} Clean CSV content optimized for Excel
  */
+const csvCell = (value) => {
+  const text = String(value ?? '');
+  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${guarded.replace(/"/g, '""')}"`;
+};
+
 const formatReportAsCSV = (report, type = 'comprehensive') => {
   if (typeof report.summary === 'string') {
     return `No data available: ${report.summary}\n`;
@@ -406,7 +425,7 @@ const formatReportAsCSV = (report, type = 'comprehensive') => {
     for (const user of report.topUsers || []) {
       // Remove % symbol from percentage for better Excel handling
       const percentage = (user.percentOfTotal || 0).toFixed(1);
-      csv += `${user.rank},"${user.username}","${user.lab || 'unknown'}",${user.totalJobs},${user.runningJobs || 0},${user.pendingJobs || 0},${user.avgJobs || 0},${user.activityScore},${user.samples},${percentage}\n`;
+      csv += `${user.rank},${csvCell(user.username)},${csvCell(user.lab || 'unknown')},${user.totalJobs},${user.runningJobs || 0},${user.pendingJobs || 0},${user.avgJobs || 0},${user.activityScore},${user.samples},${percentage}\n`;
     }
     
     if (type === 'comprehensive') {
@@ -423,7 +442,7 @@ const formatReportAsCSV = (report, type = 'comprehensive') => {
     for (const lab of report.topLabs || []) {
       // Remove % symbol from percentage for better Excel handling
       const percentage = (lab.percentOfTotal || 0).toFixed(1);
-      csv += `${lab.rank},"${lab.lab}",${lab.totalJobs},${lab.runningJobs || 0},${lab.pendingJobs || 0},${lab.userCount},${lab.avgJobsPerUser},${percentage}\n`;
+      csv += `${lab.rank},${csvCell(lab.lab)},${lab.totalJobs},${lab.runningJobs || 0},${lab.pendingJobs || 0},${lab.userCount},${lab.avgJobsPerUser},${percentage}\n`;
     }
   }
 
@@ -467,7 +486,7 @@ const formatHostReportAsCSV = (report, scope = 'top') => {
 
   rows.forEach((host, idx) => {
     const percentage = totalJobsProcessed ? (((host.peakRunningJobs || 0) / totalJobsProcessed) * 100) : 0;
-    csv += `${idx + 1},"${host.hostname}",${Number(host.avgRunningJobs || 0)},${Number(host.peakRunningJobs || 0)},${Number(host.avgUtilization || 0)},${Number(host.peakUtilization || 0)},${Number(host.activityScore || 0)},"${host.mostCommonStatus || ''}",${Number(host.samples || 0)},${percentage.toFixed(1)}\n`;
+    csv += `${idx + 1},${csvCell(host.hostname)},${Number(host.avgRunningJobs || 0)},${Number(host.peakRunningJobs || 0)},${Number(host.avgUtilization || 0)},${Number(host.peakUtilization || 0)},${Number(host.activityScore || 0)},${csvCell(host.mostCommonStatus || '')},${Number(host.samples || 0)},${percentage.toFixed(1)}\n`;
   });
 
   return csv;

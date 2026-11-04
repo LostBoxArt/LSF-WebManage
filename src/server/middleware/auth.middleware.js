@@ -14,11 +14,17 @@ const isTrustedTuiRequest = (req) => {
   const expected = config.tui?.clientToken;
   const provided = req.headers['x-client-token'];
 
-  if (!expected || typeof provided !== 'string' || provided.length !== expected.length) {
+  if (!expected || typeof provided !== 'string') {
     return false;
   }
 
-  return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+  const providedBuffer = Buffer.from(provided);
+  const expectedBuffer = Buffer.from(expected);
+  if (providedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(providedBuffer, expectedBuffer);
 };
 
 export const requireAuth = (req, res, next) => {

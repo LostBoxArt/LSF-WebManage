@@ -65,7 +65,8 @@ const buildZabbixApp = async ({ requireHostSelf = false, resolvedIps = ['127.0.0
   vi.doMock('../../src/server/utils/zabbixKeyStore.js', () => ({
     default: {
       createKey: createKeyMock,
-      listKeys: listKeysMock
+      listKeys: listKeysMock,
+      revokeKey: vi.fn((id) => (id === 'key-1' ? { id } : null))
     }
   }));
 
@@ -200,5 +201,16 @@ describe('zabbix routes', () => {
       reboot: true,
       reopen: true
     });
+  });
+
+  it('revokes a key through DELETE /keys/:id', async () => {
+    const { app } = await buildZabbixApp();
+
+    const ok = await request(app).delete('/api/zabbix/keys/key-1');
+    const missing = await request(app).delete('/api/zabbix/keys/nope');
+
+    expect(ok.status).toBe(200);
+    expect(ok.body.success).toBe(true);
+    expect(missing.status).toBe(404);
   });
 });

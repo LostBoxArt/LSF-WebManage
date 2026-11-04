@@ -378,75 +378,6 @@ export const getGpuHosts = async () => {
 };
 
 /**
- * Find hosts matching specific criteria
- * 
- * @param {Object} criteria - Search criteria
- * @param {string} [criteria.status] - Host status to match
- * @param {number} [criteria.minRunning] - Minimum running jobs
- * @param {number} [criteria.maxRunning] - Maximum running jobs
- * @param {boolean} [criteria.hasGpus] - Must have GPUs
- * @param {boolean} [criteria.isEmpty] - Must have zero running jobs
- * @returns {Promise<Array>} Array of matching hosts
- * 
- * @example
- * // Find closed admin hosts with no running jobs
- * const emptyClosedHosts = await findHosts({
- *   status: 'closed_Adm',
- *   isEmpty: true
- * });
- */
-export const findHosts = async (criteria) => {
-  const { status, minRunning, maxRunning, hasGpus, isEmpty } = criteria;
-  
-  // Build resource requirement string
-  const conditions = [];
-  
-  if (status) {
-    conditions.push(`status==${status}`);
-  }
-  
-  if (isEmpty) {
-    conditions.push('run==0');
-  } else {
-    if (minRunning !== undefined) {
-      conditions.push(`run>=${minRunning}`);
-    }
-    if (maxRunning !== undefined) {
-      conditions.push(`run<=${maxRunning}`);
-    }
-  }
-  
-  if (hasGpus) {
-    conditions.push('ngpus>0');
-  }
-  
-  const resourceReq = conditions.length > 0 ? conditions.join(' && ') : null;
-  
-  try {
-    const result = await queryBhosts({
-      fields: ['HOST_NAME', 'STATUS', 'RUN', 'MAX', 'NGPUS'],
-      resourceReq,
-      useJson: true
-    });
-    
-    if (!result.RECORDS) {
-      return [];
-    }
-    
-    return result.RECORDS.map(record => ({
-      hostname: record.HOST_NAME,
-      status: record.STATUS,
-      running: parseInt(record.RUN, 10) || 0,
-      max: parseInt(record.MAX, 10) || 0,
-      ngpus: parseInt(record.NGPUS, 10) || 0
-    }));
-  } catch (error) {
-    logError('Failed to find hosts:', error);
-    throw error;
-  }
-};
-
-/**
  * Verify if a host is online and responding
  * 
  * @param {string} hostname - The hostname to verify
@@ -464,37 +395,6 @@ export const isHostOnline = async (hostname) => {
   } catch (error) {
     logDebug(`Host ${hostname} verification failed:`, error);
     return false;
-  }
-};
-
-/**
- * Get memory information for hosts
- * 
- * @param {string|string[]} [hosts] - Specific host(s) or null for all
- * @returns {Promise<Array>} Array of host memory information
- */
-export const getHostMemoryInfo = async (hosts = null) => {
-  try {
-    const result = await queryBhosts({
-      hosts,
-      fields: ['HOST_NAME', 'STATUS', 'TOTAL_MEM', 'RESERVED_MEM', 'AVAILABLE_MEM'],
-      useJson: true
-    });
-    
-    if (!result.RECORDS) {
-      return [];
-    }
-    
-    return result.RECORDS.map(record => ({
-      hostname: record.HOST_NAME,
-      status: record.STATUS,
-      total_mem: record.TOTAL_MEM,
-      reserved_mem: record.RESERVED_MEM,
-      available_mem: record.AVAILABLE_MEM
-    }));
-  } catch (error) {
-    logError('Failed to get host memory info:', error);
-    throw error;
   }
 };
 
@@ -800,9 +700,7 @@ export default {
   getHostStatus,
   getAllHostsStatus,
   getGpuHosts,
-  findHosts,
   isHostOnline,
-  getHostMemoryInfo,
   // bjobs functions
   queryBjobs,
   getUserJobStats,

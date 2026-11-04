@@ -103,9 +103,8 @@ points at every site that needs updating.
 | Workflow template that opens/reboots a host | `TOWER_WORKFLOW_TEMPLATE_ID` — **you must create your own**; the default `0` is a placeholder |
 | Callback back into this app | `TOWER_CALLBACK_URL`, `TOWER_CALLBACK_TIMEOUT_MS` |
 
-The workflow contract is described in `docs/MONITORING.md`. Without Tower,
-monitoring still works; only automated drain/reboot is unavailable and the UI
-falls back to manual instructions.
+The workflow contract is described in `docs/MONITORING.md`. Without Tower, monitoring still works; the reboot step fails with an error
+notification and the operator must reboot manually.
 
 ## 7. Notifications and reports
 
