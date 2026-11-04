@@ -85,7 +85,7 @@ LOCAL_ADMIN_EXTRA_USERS='demo:$2b$10$...;qa:$2b$10$...'
 
 **Backend** (Terminal 1):
 ```bash
-npm start
+node --env-file=.env src/server/index.js
 ```
 - Runs Express server on port 3001
 - Auto-restarts on file changes (if using nodemon)
@@ -560,7 +560,7 @@ if (command.startsWith('new_command')) {
 
 ### Adding a New Notification Channel
 
-1. **Implement Channel** (`src/server/utils/notificationChannels.js`):
+1. **Implement Channel** (`src/server/utils/notificationService.js`):
 ```javascript
 async function sendToNewChannel(notification) {
   // Implementation

@@ -1,3 +1,6 @@
+// New files are private by default; the service also runs with UMask=0077.
+process.umask(0o077);
+
 import express from 'express';
 import session from 'express-session';
 import path from 'path';

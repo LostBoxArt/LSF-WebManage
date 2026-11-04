@@ -8,7 +8,6 @@ const fs = require('fs');
 const https = require('https');
 const chalk = require('chalk');
 const ora = require('ora');
-const path = require('path');
 const { formatOutput } = require('./formatter');
 
 /**
@@ -135,7 +134,7 @@ async function executeCommand(command, args = '', options = {}, config) {
       };
       
       // Add data for POST requests
-      if (endpoint.method === 'post' && args) {
+      if (endpoint.method === 'post') {
         const argObj = {};
         if (command === 'reports_generate') {
           argObj.type = 'current';

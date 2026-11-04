@@ -8,8 +8,6 @@ LSF-WebManage uses a unified notification system for host-management events. Pro
 - `notificationService.js` - Core notification management
 - `notificationConfig.js` - Configuration management  
 - `notificationConstants.js` - Shared constants
-- `notificationChannels.js` - Channel implementations
-- `notificationTemplates.js` - Message templates
 - `webhookNotifier.js` - Webhook delivery
 
 ---

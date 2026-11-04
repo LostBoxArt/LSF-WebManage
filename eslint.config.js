@@ -8,10 +8,22 @@ export default tseslint.config(
   { ignores: ['dist'] },
   {
     extends: [js.configs.recommended],
-    files: ['src/server/**/*.js', 'scripts/**/*.js', 'src/utils/**/*.js'],
+    files: ['src/server/**/*.js', 'src/config/**/*.js', 'scripts/**/*.js', 'src/utils/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
+      globals: globals.node
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }]
+    }
+  },
+  {
+    extends: [js.configs.recommended],
+    files: ['TUI/src/**/*.js', 'TUI/bin/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'commonjs',
       globals: globals.node
     },
     rules: {

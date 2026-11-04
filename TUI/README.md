@@ -193,7 +193,7 @@ manage reports generate
 
 ## Configuration
 
-Default configuration is located at `config/default.json`. You can specify a custom config file using the `-c` option.
+Defaults live in `src/config.js`; override them with `-c/--config` or `~/.lsf-webmanage.json`. You can specify a custom config file using the `-c` option.
 
 **Example configuration:**
 
@@ -258,7 +258,7 @@ graph TD
 **API Connection Problems:**
 ```bash
 # Check API endpoint in config
-cat config/default.json | grep apiEndpoint
+node bin/manage-cli.js --help
 
 # Test with debug mode
 manage --debug list-closed

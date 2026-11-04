@@ -1,3 +1,6 @@
+// New files are private by default; the service also runs with UMask=0077.
+process.umask(0o077);
+
 import app from './app.js';
 import config from './config/server.config.js';
 import { startJobUsageMonitoring } from './services/command.service.js';

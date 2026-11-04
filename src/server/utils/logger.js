@@ -11,6 +11,8 @@ const LOG_LEVELS = {
 };
 
 // Set log level based on environment (default to INFO in production)
+const CONSOLE_LEVEL = LOG_LEVELS[String(process.env.LOG_LEVEL || 'warn').toUpperCase()] ?? LOG_LEVELS.WARN;
+
 // Log file for detailed logging
 const DETAILED_LOG_FILE = path.join(config.logs.directory, 'detailed.log');
 
@@ -29,7 +31,7 @@ export const log = (level, message, data = null) => {
   writeToFile(level, message, data, timestamp);
 
   // Console output: Only WARN and ERROR levels
-  if (levelNum <= LOG_LEVELS.WARN) {
+  if (levelNum <= CONSOLE_LEVEL) {
     if (data) {
       console.log(`${prefix} ${message}`, data);
     } else {

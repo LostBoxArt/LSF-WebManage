@@ -40,7 +40,6 @@ npm run test:ci
 - `src/server/services/log.service.js` log parsing robustness.
 - `src/server/utils/lsfCommands.js` LSF parsing and command-building logic.
 - `src/server/utils/shell.js` shell command mapping and hostname validation.
-- `src/hooks/useAutoRefresh.ts` refresh lifecycle and safety guards.
 - `src/hooks/useCommandExecution.ts` command lifecycle and auth-expiry handling.
 - `src/hooks/useOperationsConsoleData.ts` shared refresh and aggregation behavior.
 - `src/server/api.ts` frontend API request/error contracts.

@@ -4,6 +4,7 @@ import fs from 'fs/promises';
 import { logAction } from '../../utils/logger.js';
 import { logDebug, logError, logWarn, logInfo } from '../../utils/logger.js';
 import config from '../../config/server.config.js';
+import { requireAuth } from '../../middleware/auth.middleware.js';
 import hostMonitoringManager from '../../utils/hostMonitoringManager.js';
 import { executeShellCommand } from '../../utils/shell.js';
 import notificationService from '../../utils/notificationService.js';
@@ -63,7 +64,7 @@ router.get('/ready', async (req, res) => {
  * Notification system health endpoint
  * GET /api/health/notifications
  */
-router.get('/notifications', (req, res) => {
+router.get('/notifications', requireAuth, (req, res) => {
   const stats = notificationService.getNotificationStats();
   res.json({
     status: 'ok',

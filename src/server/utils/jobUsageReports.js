@@ -9,7 +9,7 @@ import { getIsoWeekString, getWeekRange } from './isoWeek.js';
  * @returns {string} Month string like "2024-01"
  */
 const getMonthString = (date) => {
-  return date.toISOString().slice(0, 7);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
 
 /**

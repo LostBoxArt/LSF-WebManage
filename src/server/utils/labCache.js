@@ -91,7 +91,7 @@ export const updateLabCache = async (usernames) => {
     
     // Set proper permissions
     await chownIfConfigured(LAB_CACHE_FILE);
-    await fs.chmod(LAB_CACHE_FILE, 0o664);
+    await fs.chmod(LAB_CACHE_FILE, 0o600);
     
     // Lab cache updated silently
   } catch (error) {

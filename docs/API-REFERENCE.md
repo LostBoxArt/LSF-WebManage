@@ -713,7 +713,7 @@ Get recent log entries (non-streaming).
 
 Get recent error logs for external monitoring.
 
-**Authentication**: **None** (public endpoint)
+**Authentication**: Session (or trusted TUI client)
 
 **Query Parameters**:
 - `limit`: Number of errors to return (default: 50)
@@ -741,9 +741,22 @@ Get recent error logs for external monitoring.
 
 ---
 
+## Additional endpoints
+
+Other mounted endpoints not detailed above. All require a session unless noted.
+
+- `GET /api/check-queues` — queue status table
+- `POST /api/requeue-host-jobs` — requeue running/pending jobs on a host
+- `POST /api/host-monitoring/start`, `/stop` — availability monitor control
+- `GET /api/hw-state`, `/api/hw-state/:hostname`, `POST /api/hw-state/refresh`
+- `GET /api/power-usage`, `/api/power-usage/:hostname`
+- `POST /api/reports/generate`, `/api/reports/update-labs`, `/api/reports/download`
+- `GET /api/health/notifications` — notification stats (session required)
+- `GET /api/health/ready` — readiness probe (public)
+
 ## Reports & Analytics
 
-All report endpoints are **public** (no authentication required).
+All report endpoints require a session (or a trusted TUI client); only `/api/reports/test` is public.
 
 ### GET /api/reports/test
 
@@ -1274,7 +1287,7 @@ curl -X POST http://localhost:3001/api/zabbix/monitor \
   -H "X-API-Key: your-api-key" \
   -d '{"host":"node132","reason":"Zabbix alert","reboot":true,"reopen":true}'
 
-# Get weekly report (public)
+# Get weekly report (session cookie required)
 curl http://localhost:3001/api/reports/weekly/2025-W03
 
 # Stream logs

@@ -166,20 +166,6 @@ interface ManageInterfaceProps {
 - Report freshness and storage metrics
 - Embedded report generation/download UI
 
-#### Legacy Feature Components
-
-The old menu-driven feature components remain in the repository but are no longer the primary authenticated surface:
-- `CheckHost`
-- `ManageHosts`
-- `MonitorHost`
-- `ManageGPFS`
-- `Jobs`
-- `Reports`
-
-Their main current roles are:
-- preserving compatibility during the redesign transition
-- keeping shared logic available where still embedded
-- reducing migration risk while the replacement is validated
 
 ### Custom Hooks
 
@@ -329,7 +315,6 @@ src/server/
 │   ├── hostMonitor.js    # Background availability monitoring
 │   ├── hostMonitoringManager.js  # Maintenance monitoring
 │   ├── notificationService.js    # Unified notifications
-│   ├── notificationChannels.js   # Channel implementations
 │   ├── webhookNotifier.js # Webhook delivery
 │   └── [usage reports, storage, caching]
 └── config/               # Configuration
@@ -584,8 +569,11 @@ Commands executed via shell:
 
 **Public Endpoints** (no auth required):
 - `/api/health` - Health check
-- `/api/logs/errors` - Error logs for external monitoring
-- `/api/reports/*` - Usage reports
+- `/api/health/ready` - Readiness probe
+- `/api/reports/test` - Router smoke test
+
+All other endpoints, including `/api/reports/*` and `/api/logs/errors`, require
+a session (or a trusted TUI client).
 
 ### Security Middleware
 

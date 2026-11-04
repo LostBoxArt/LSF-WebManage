@@ -56,6 +56,9 @@ router.get('/weekly/:period?', async (req, res) => {
       
       const year = parseInt(match[1]);
       const week = parseInt(match[2]);
+      if (week < 1 || week > 53) {
+        return res.status(400).json({ error: 'Week must be between 01 and 53' });
+      }
       weekDate = getIsoWeekDate(year, week);
     }
     
@@ -102,9 +105,12 @@ router.get('/monthly/:period?', async (req, res) => {
       }
       
       const year = parseInt(match[1]);
-      const month = parseInt(match[2]) - 1; // Month is 0-indexed
-      
-      monthDate = new Date(year, month, 1);
+      const month = parseInt(match[2]);
+      if (month < 1 || month > 12) {
+        return res.status(400).json({ error: 'Month must be between 01 and 12' });
+      }
+
+      monthDate = new Date(year, month - 1, 1);
     }
     
     const report = await generateMonthlyReport(monthDate, forceRefresh);
@@ -578,7 +584,11 @@ router.get('/export/:reportType/:period/:format', async (req, res) => {
       if (!match) {
         return res.status(400).json({ error: 'Invalid period format. Use YYYY-MM (e.g., 2024-03)' });
       }
-      periodDate = new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 1, 1);
+      const month = parseInt(match[2], 10);
+      if (month < 1 || month > 12) {
+        return res.status(400).json({ error: 'Month must be between 01 and 12' });
+      }
+      periodDate = new Date(parseInt(match[1], 10), month - 1, 1);
     }
 
     // Get the report data

@@ -67,12 +67,13 @@ export class NotificationConfigManager {
           config: {
             host: config.email?.host || 'localhost',
             port: config.email?.port || 25,
-            secure: config.email?.secure || false,
+            secure: Boolean(config.email?.secure),
             from: config.email?.from || 'noreply@example.com',
             to: config.email?.to || [],
+            insecureSkipTlsVerify: Boolean(config.email?.insecureSkipTlsVerify),
             auth: {
-              user: config.email?.auth?.user || '',
-              pass: config.email?.auth?.pass || ''
+              user: config.email?.user || '',
+              pass: config.email?.pass || ''
             }
           }
         },

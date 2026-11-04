@@ -133,12 +133,15 @@ export const readJobUsageData = async (startDate, endDate) => {
     
     // Get list of all job usage files
     const dirContents = await fs.readdir(JOB_USAGE_DIR);
-    const jobUsageFiles = dirContents.filter(file => file.startsWith('job-usage') && file.endsWith('.jsonl'));
-    
-    // Add current file if it exists
+    const currentName = path.basename(CURRENT_FILE);
+    const jobUsageFiles = dirContents.filter(
+      (file) => file.startsWith('job-usage') && file.endsWith('.jsonl') && file !== currentName
+    );
+
+    // Add the current file once, if it exists
     try {
       await fs.access(CURRENT_FILE);
-      jobUsageFiles.push(path.basename(CURRENT_FILE));
+      jobUsageFiles.push(currentName);
     } catch (error) {
       // Current file doesn't exist, which is fine
     }

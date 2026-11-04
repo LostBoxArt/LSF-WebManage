@@ -72,7 +72,6 @@ function formatTable(output) {
     
     // Check if this looks like a table with at least a header and data row
     if (lines.length >= 2) {
-      const headerLine = lines[0];
       const separator = lines.find(line => /^[=\-+]+$/.test(line.trim()));
       
       // If there's a header and separator, or consistent spacing suggesting columns

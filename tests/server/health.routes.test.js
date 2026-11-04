@@ -24,6 +24,10 @@ const buildHealthApp = async ({ logsAccessible = true, lsfHealthy = true } = {})
     }
   }));
 
+  vi.doMock('../../src/server/middleware/auth.middleware.js', () => ({
+    requireAuth: (_req, _res, next) => next()
+  }));
+
   vi.doMock('../../src/server/utils/shell.js', () => ({
     executeShellCommand: executeShellCommandMock
   }));
