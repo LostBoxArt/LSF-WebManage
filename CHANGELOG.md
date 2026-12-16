@@ -2,10 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
-## [Unreleased]
+## [0.0.7-alpha.3] - 2026-12-16
 
 - Added [LSF-only defaults and independent integration settings](docs/FEATURES.md). Upgrades must opt into GPFS, GPU status and power reports. Disabled Tower blocks reboot requests before host changes.
 - Both collectors skip unconfigured managers. Inventory enrichment obeys its switch. Existing snapshots can be served without vendor access.
+- Added installation checks for first login and read-only reports on Node 22 and 24.
 
 ## [0.0.7-alpha.2] - 2026-12-16
 
