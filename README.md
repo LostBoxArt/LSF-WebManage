@@ -1,52 +1,108 @@
-# LSF-WebManage
+<p align="center">
+  <img src="docs/images/banner.svg" alt="LSF-WebManage: the operations console for IBM Spectrum LSF clusters" width="100%">
+</p>
 
-> **Alpha software.** APIs, configuration keys and UI may change without notice. Test against a non-production cluster before depending on it.
+<p align="center">
+  <a href="https://github.com/LostBoxArt/LSF-WebManage/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LostBoxArt/LSF-WebManage/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/LostBoxArt/LSF-WebManage/releases"><img alt="Release" src="https://img.shields.io/github/v/release/LostBoxArt/LSF-WebManage?include_prereleases&label=release&color=14b8a6"></a>
+  <img alt="Node 22.13+ or 24+" src="https://img.shields.io/badge/node-22.13%2B%20%7C%2024%2B-4B8BF7">
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-162236"></a>
+</p>
 
-A web UI and terminal UI for administering an IBM Spectrum LSF cluster. It wraps LSF CLI commands and a set of optional integrations so that routine host, queue and storage operations can be done from a browser instead of a shell.
+<p align="center">
+  <b><a href="docs/README.md">Manuals</a></b> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="docs/INSTALLATION.md">Install</a> ·
+  <a href="docs/OVERVIEW.md">Operator guide</a> ·
+  <a href="docs/API-REFERENCE.md">API</a> ·
+  <a href="docs/TUI-GUIDE.md">Terminal client</a>
+</p>
 
-Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessions) and on the filesystem (logs, reports) — no external database required.
+---
 
-**[Manuals](docs/README.md)** · [Install and upgrade](docs/INSTALLATION.md) · [Operator guide](docs/OVERVIEW.md) · [API](docs/API-REFERENCE.md) · [Terminal client](docs/TUI-GUIDE.md)
+**Stop draining nodes from a shell session.** LSF-WebManage gives cluster operators one place to see what every host is doing, close it with a reason, wait for its running jobs to finish, reboot it through your automation and open it again. Every change is logged with the operator who made it.
 
-## What it does
+It runs on any Linux LSF client next to the cluster you already have. No agents on compute nodes, no database server, no changes to LSF. It starts with LSF alone; storage, hardware, monitoring and automation integrations are opt-in.
 
-- **Host management** — open/close hosts, list unavailable hosts, requeue jobs, drain and reboot through Ansible Tower workflows
-- **Job and GPU status** — running jobs by user or queue, GPU availability, monitor hosts until their jobs finish
-- **Queues** — inspect queue state and job counts
-- **Monitoring** — live log streaming and host availability checks
-- **GPFS health** — IBM Spectrum Scale `mmhealth` / `mmstartup` state surfaced in the UI
-- **Reports** — weekly/monthly usage summaries, hardware state, power reports, CSV export
-- **Notifications** — email alerts plus optional Zabbix and Grafana integration
-- **Asset context** — optional read-only enrichment from a separate Inventory service (see [docs/INVENTORY.md](docs/INVENTORY.md))
-- **TUI** — host, storage, monitoring and report commands via `TUI/bin/manage-cli.js`
+> [!WARNING]
+> **Alpha software.** APIs, configuration keys and UI may change between releases. Try it on a staging cluster first.
+
+<p align="center">
+  <img src="docs/images/01-overview.webp" alt="Overview: cluster state, priority issues, queue pressure and recent operator actions" width="100%">
+  <br><sub>Overview: host states, priority issues, queue pressure and recent operator actions. All screenshots use synthetic data.</sub>
+</p>
+
+## What you get
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>🖥️ Host workspace</b><br>Search, filter and sort every host. Open, close or requeue one host or fifty, and review the exact list before anything runs.</td>
+    <td width="50%" valign="top"><b>⏳ Tracked drains</b><br>Close a host and watch its running jobs count down to zero. Optionally reboot it through Ansible and reopen it after LSF comes back. Sessions survive a backend restart.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>🚦 Availability monitor</b><br>Periodic scans for unavailable hosts, with email or webhook alerts when the list changes.</td>
+    <td width="50%" valign="top"><b>📊 Usage reports</b><br>Weekly and monthly usage per user, group and host, built from scheduler samples. CSV export included.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>🧱 GPFS / Spectrum Scale</b><br>Node-level <code>mmhealth</code> with scoped event resolution and startup. <i>Optional.</i></td>
+    <td width="50%" valign="top"><b>🔧 Hardware state</b><br>Health, power and BMC links from HPE OneView, Dell OpenManage Enterprise and Lenovo XClarity. <i>Optional.</i></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>🔔 Zabbix in, alerts out</b><br>A Zabbix problem can start a drain on its own. Every action can notify by email or webhook. <i>Optional.</i></td>
+    <td width="50%" valign="top"><b>⌨️ Terminal client</b><br>The same actions from a shell, <code>manage close-hosts node[001-004]</code> style. Handy over SSH.</td>
+  </tr>
+</table>
+
+Plus a ⌘K / Ctrl+K command palette, a live action log, dark and light themes, and an HTTP API behind all of it.
+
+## A maintenance drain, end to end
+
+```mermaid
+flowchart LR
+  A[Operator, CLI<br>or Zabbix alert] -->|reason| B[Close host<br>in LSF]
+  B --> C{Running<br>jobs = 0?}
+  C -- not yet --> C
+  C -- yes, no reboot --> D[Stays closed<br>for manual work]
+  C -- yes, reboot --> E[Ansible workflow<br>reboots node]
+  E -->|callback| F[Wait for LSF,<br>reopen host]
+  B & D & F -.-> G[(Audit log<br>and notifications)]
+```
+
+The drain waits for jobs in the `RUN` state. Suspended jobs don't hold it, so check them before choosing a reboot. A failed lookup never counts as an empty host. The [maintenance guide](docs/MONITORING.md) covers every state.
 
 ## Screenshots
 
-Illustrative screens use synthetic data. Available panels depend on configuration.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/02-hosts.webp" alt="Hosts workspace"><br><b>Hosts</b>: search, select and stage host actions with full detail</td>
+    <td width="50%"><img src="docs/images/03-monitoring.webp" alt="Monitoring sessions"><br><b>Monitoring</b>: active drain and reboot sessions and their history</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/04-storage.webp" alt="GPFS storage health"><br><b>GPFS</b>: node-level health and scoped repair actions</td>
+    <td><img src="docs/images/05-reports.webp" alt="Usage reports"><br><b>Reports</b>: usage analytics and CSV export</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/06-hardware.webp" alt="Hardware state"><br><b>Hardware state</b>: health, power and access from your management appliances</td>
+  </tr>
+</table>
 
-| | |
+## Pick your integrations
+
+The default install needs only an LSF client. Everything else is switched on one setting at a time in `.env`; the [feature guide](docs/FEATURES.md) walks through each.
+
+| Works out of the box | Opt-in |
 | --- | --- |
-| ![Overview: cluster state, priority issues, queue pressure](docs/images/01-overview.webp)<br>**Overview** — cluster state, priority issues, queue pressure | ![Hosts: host workspace with details](docs/images/02-hosts.webp)<br>**Hosts** — search, inspect and stage host actions |
-| ![Monitoring: drain and reboot sessions](docs/images/03-monitoring.webp)<br>**Monitoring** — drain/reboot sessions and history | ![Storage: node-level health](docs/images/04-storage.webp)<br>**Storage** — node-level health and scoped actions |
-| ![Reports: usage analytics](docs/images/05-reports.webp)<br>**Reports** — usage analytics and CSV export | ![Hardware: hardware health and access](docs/images/06-hardware.webp)<br>**Hardware state** — health, power and access from management systems |
-
-## Choose your features
-
-The default installation uses LSF alone. It includes host and queue operations, drain monitoring and usage reports. No Inventory, vendor manager, Python collector, GPFS, GPU SSH or Tower service is required.
-
-Use the [feature guide](docs/FEATURES.md) for independent switches, a single-vendor example, read-only snapshots and upgrade steps. Restart the backend and reload the browser after changing integrations.
-
-## Requirements
-
-- **Node.js 22.13+ on the 22.x line or Node 24+** and npm. CI targets 22 and 24.
-- **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
-- Optional storage and GPU tools are described in the [feature guide](docs/FEATURES.md).
-- **Linux host**, Bash and OpenSSL — the backend shells out to LSF utilities and reads system accounts
-- Optional: Ansible Automation Platform, AWX or Tower for drain and reboot, Zabbix, Grafana, an inventory API, HPE OneView / Dell OME / Lenovo XClarity endpoints, SMTP for notifications
+| Hosts, queues and jobs from `bhosts`, `bqueues`, `bjobs` | GPFS health and actions · `GPFS_ENABLED` |
+| Close, open, requeue and tracked drains | GPU status over SSH · `GPU_ENABLED` |
+| Availability scans | Reboot after drain via AAP, AWX or Tower · `TOWER_ENABLED` |
+| Usage reports and CSV export | Hardware state and power reports · `HW_STATE_ENABLED`, `POWER_REPORT_ENABLED` |
+| Local admin plus Unix group sign-in | Zabbix-triggered drains · `ZABBIX_ENABLED` |
+| Terminal client | Email and webhooks · `EMAIL_ENABLED`, `WEBHOOK_ENABLED` |
+| HTTP API for your own scripts | Grafana tiles and Inventory asset details · `GRAFANA_INFRA_ENABLED`, `INVENTORY_ENABLED` |
 
 ## Quickstart
 
-Use a fresh checkout on a Linux LSF client. For a downloaded source archive, start in the extracted directory and skip the first two commands.
+You need Linux, Node.js 22.13+ (22.x) or 24+, OpenSSL and the LSF commands on the `PATH`. For a downloaded release archive, start in the extracted directory and skip the first two commands.
 
 ```bash
 git clone https://github.com/LostBoxArt/LSF-WebManage.git
@@ -60,54 +116,53 @@ npm run build
 npm start
 ```
 
-Open <http://127.0.0.1:3001> and sign in as `admin` using the password you entered. Choose a unique, nonempty password of at most 72 bytes. The server listens on loopback by default. Check `/api/health` for liveness and `/api/health/ready` for LSF availability. Without LSF, expect a degraded readiness result.
+Open <http://127.0.0.1:3001> and sign in as `admin` with the password you just set (up to 72 bytes). `/api/health` reports liveness and `/api/health/ready` reports LSF availability; without LSF, expect a degraded result.
 
-On a remote LSF client, tunnel first: `ssh -L 3001:127.0.0.1:3001 <lsf-client>`. Host actions such as close, open and requeue need an account with LSF administrator rights. Read-only views work as any LSF user. If `npm ci` fails building bcrypt or sqlite3, install python3, make and a C++ compiler.
+- **Remote LSF client?** Tunnel first: `ssh -L 3001:127.0.0.1:3001 <lsf-client>`. The server listens on loopback by default.
+- **Permissions.** Close, open and requeue need an account with LSF administrator rights. Read-only views work as any LSF user.
+- **Build errors.** If `npm ci` fails building bcrypt or sqlite3, install python3, make and a C++ compiler.
+- **Don't `source .env`.** `npm start` loads it directly; shell expansion would corrupt the password hash.
 
-`npm start` loads `.env` if present. Do not source it in a shell because shell expansion can corrupt the bcrypt hash. For development, start `npm run dev` in another terminal. For a persistent deployment use the [Linux service and proxy manual](docs/INSTALLATION.md).
+For a systemd service behind a TLS proxy, follow the [installation guide](docs/INSTALLATION.md). For development, run `npm run dev` in a second terminal.
 
-Install the terminal dependencies with `npm ci --prefix TUI`. See the [client manual](docs/TUI-GUIDE.md) before enabling the privileged shared token.
+## From the terminal
 
-## Configuration
+```bash
+npm ci --prefix TUI && bash TUI/install.sh      # links ~/.local/bin/manage
 
-The [environment template](.env.example) groups settings by subsystem. Copy it to `.env` and fill in what you need. Never commit real tokens, passwords or hostnames.
+manage list-closed --sort jobs
+manage close-hosts 'node[001-004]' --user ops --reason "Firmware update"
+manage monitor-host node001 --user ops --reason "Firmware update" --reboot
+manage reports weekly 2026-W03 --format json
+```
 
-It covers the server and session store, local admin credentials and the admin group, SMTP notifications, Tower drain/reboot callbacks, Zabbix, the inventory API, Grafana, hardware-state and power reports, HPE/Dell/Lenovo hardware APIs, GPFS paths, file ownership and frontend branding.
+The client uses a shared token with administrator rights. Read the [terminal manual](docs/TUI-GUIDE.md) before handing it out.
 
-## Project layout
+## Under the hood
+
+One Node.js process serves the React UI and the Express API. Sessions live in SQLite; logs, reports and snapshots live on the local filesystem. The backend calls LSF and Spectrum Scale commands through fixed command builders: host and user names are validated, every argument is quoted, and free-form commands are rejected.
 
 ```
-src/
-  server/          Express API, services, integration clients, LSF/GPFS wrappers
-  components/      React components
-  hooks/  lib/     frontend shared code
-TUI/               terminal client (manage-cli.js)
-bash/              shell helpers used by the backend
-scripts/           report generators (hardware state, power usage)
-docs/              architecture, API, integrations, operations guides
-tests/             Vitest suite
+src/server/    Express API, auth, LSF/GPFS wrappers, drains and reports
+src/           React UI (components/, hooks/, lib/)
+TUI/           terminal client
+scripts/       Python hardware and power collectors, manual builder
+docs/          operator, integration and API manuals
+tests/         Vitest suite plus quickstart smoke test
 ```
+
+The [architecture guide](docs/ARCHITECTURE.md) explains the boundaries. The [site configuration guide](docs/ADAPTING.md) lists every naming and path assumption and the setting that changes it.
 
 ## Documentation
 
-The [manual index](docs/README.md) covers deployment, daily operations, troubleshooting, API clients, optional integrations and upgrade checks. Start with [site configuration](docs/ADAPTING.md) before enabling any external system.
+Start at the [manual index](docs/README.md), or download `Manual.html` from a [release](https://github.com/LostBoxArt/LSF-WebManage/releases) for an offline copy of every guide.
 
-## Contributing
+## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Run `npm run test:ci` (lint + coverage) before opening a pull request.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and run `npm run test:ci` first. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in public issues.
 
-## Security
+## License and trademarks
 
-See [SECURITY.md](SECURITY.md). Do not open public issues for vulnerabilities.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-## Trademarks
-
-IBM, IBM Spectrum LSF and IBM Spectrum Scale are trademarks or registered
-trademarks of International Business Machines Corporation. This project is
-not affiliated with, endorsed by, or sponsored by IBM. Other product names
-(Ansible Tower/AWX, Zabbix, Grafana, OneView, OpenManage Enterprise, Lenovo
-XClarity) are trademarks of their respective owners.
-
-## License
-
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+IBM, IBM Spectrum LSF and IBM Spectrum Scale are trademarks or registered trademarks of International Business Machines Corporation. This project is not affiliated with, endorsed by, or sponsored by IBM. Other product names (Ansible, AWX, Zabbix, Grafana, OneView, OpenManage Enterprise, Lenovo XClarity) are trademarks of their respective owners.

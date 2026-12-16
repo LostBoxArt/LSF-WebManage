@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
+## [Unreleased]
+
+- New README with a banner, feature overview, drain diagram and integration table.
+- `npm run build:manual` also rewrites raw HTML links and images.
+
 ## [0.0.7-alpha.4] - 2026-12-16
 
 - Added `TOWER_API_PREFIX` so reboot workflows work with AWX and classic Tower (`/api/v2`) as well as Ansible Automation Platform (default `/api/controller/v2`).

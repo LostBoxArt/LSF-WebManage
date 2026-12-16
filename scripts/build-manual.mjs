@@ -49,8 +49,17 @@ const renderMarkdown = (file, id) => {
     if (!fs.existsSync(path.join(root, repoPath))) throw new Error(`${file}: broken link ${href}`);
     return blobBase + repoPath + (anchor ? `#${anchor}` : '');
   };
+  const inlineImage = (src) => {
+    const data = fs.readFileSync(path.join(root, dir, src)).toString('base64');
+    return `data:${mime[path.extname(src)]};base64,${data}`;
+  };
   const marked = new Marked({
     renderer: {
+      html({ text }) {
+        return text
+          .replace(/ src="(?![a-z]+:)([^"]+)"/gi, (_, src) => ` src="${inlineImage(src)}"`)
+          .replace(/ href="(?![a-z]+:)([^"]+)"/gi, (_, href) => ` href="${escapeHtml(resolveLink(href))}"`);
+      },
       heading({ tokens, depth, text }) {
         let anchor = slug(text);
         const count = seen.get(anchor) || 0;
@@ -62,9 +71,7 @@ const renderMarkdown = (file, id) => {
         return `<a href="${escapeHtml(resolveLink(href))}"${title ? ` title="${escapeHtml(title)}"` : ''}>${this.parser.parseInline(tokens)}</a>`;
       },
       image({ href, text }) {
-        const imagePath = path.join(root, dir, href);
-        const data = fs.readFileSync(imagePath).toString('base64');
-        return `<img src="data:${mime[path.extname(href)]};base64,${data}" alt="${escapeHtml(text)}">`;
+        return `<img src="${inlineImage(href)}" alt="${escapeHtml(text)}">`;
       }
     }
   });
