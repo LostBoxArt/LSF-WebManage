@@ -1,7 +1,7 @@
 {
   "name": "lsf-webmanage",
   "private": true,
-  "version": "0.0.7-alpha.4",
+  "version": "0.0.7-alpha.5",
   "type": "module",
   "description": "HPC administration console for LSF clusters",
   "license": "Apache-2.0",
