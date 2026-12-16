@@ -1,279 +1,44 @@
-# LSF-WebManage Project Overview
+# Operator manual
 
-## Project Description
+LSF-WebManage lets a cluster administrator inspect scheduling, stage host changes, follow drains and review usage. The browser and [terminal client](TUI-GUIDE.md) use one service account on the server. Check that you have opened the intended installation before changing a host. The [gallery](../README.md#screenshots) uses synthetic data. Labels can differ from your build.
 
-LSF-WebManage is a comprehensive web-based interface for managing and monitoring HPC (High Performance Computing) infrastructure. It provides both a modern web UI and a terminal user interface (TUI) for system administration tasks, with a focus on reliability, security, and operational efficiency.
+## Start a shift
 
-**Current Version:** Alpha (0.0.x) — APIs and configuration may change
-**Primary Users:** System administrators, HPC infrastructure managers, IT operations staff
-**Deployment:** http://localhost:3001
+1. Sign in with a configured local administrator or an authorized system account. Use the refresh control after an outage or a long idle period.
+2. On **Overview**, inspect priority issues, queue pressure and recent actions. Compare a surprising count with `bhosts -w` or `bqueues -w` on the same cluster. A failed query or missing integration does not establish a healthy state.
+3. Open a summary card to narrow **Hosts**. **Free** means open with zero running jobs. **Busy** and **Full** describe scheduler conditions. **Closed** is for administrative closures. Check the exact LSF status before intervening.
+4. Use **Monitoring** to find drains started by another administrator. Check the operator, reason and intended reboot/reopen settings before taking over. Infrastructure metrics and Inventory add context. Neither authorizes a host change.
 
-## Core Capabilities
+## Investigate a host
 
-### 1. Host Management
-- **Host Workspace**: Unified host-centric console for search, status inspection, and state-changing operations
-- **Host Control**: Open and close hosts for job scheduling with explicit review
-- **Automated Monitoring**: Track hosts until all jobs complete with optional automated reboots
-- **State Persistence**: Monitoring sessions survive server restarts
+Search by short hostname and open the host detail. Compare status, running jobs, maintenance state, last action and any administrative reason. Inspect job IDs and owners before interrupting work. Consult **HW State** for vendor health, management access and power. A missing sensor, a stale snapshot and a powered-off server need different responses. Check the collection time and failed vendors first.
 
-### 2. Job Management
-- **Job Queue Visibility**: View all running and pending jobs across the cluster
-- **User Attribution**: Track jobs by user and lab affiliation
-- **Resource Utilization**: Monitor CPU, memory, and GPU usage per job
+For a GPU issue, compare the scheduler's allocation with the live GPU query. The latter needs SSH from the service account. If Inventory is enabled, verify the serial and rack before sending a technician. A BMC link opens a separate system with its own login.
 
-### 3. Storage & GPFS Operations
-- **Health Monitoring**: Real-time GPFS health status with cluster-first summaries
-- **Event Resolution**: View and resolve GPFS events with explicit node scope preview
-- **Service Control**: Start/restart GPFS services across nodes
+## Drain for maintenance
 
-### 4. GPU Monitoring
-- **GPU Status**: Per-host GPU utilization tracking via `nvidia-smi`
-- **Parallel Queries**: Efficient SSH-based parallel status collection
-- **Utilization Metrics**: GPU usage, memory allocation, and availability
+1. In **Hosts**, clear old selections. Select one test host, or a reviewed list. Opening the detail panel and selecting rows serve different purposes. Check the final target names and count, particularly after filtering or using the entire view.
+2. Choose **Monitor until empty** for a tracked drain. Record a reason and a change reference. A simple **Close** prevents new dispatch without starting a drain session.
+3. For manual work, leave reboot off. To use automation, verify the [Tower workflow](MONITORING.md#tower-workflow) and decide whether LSF may reopen after reboot. Review the confirmation before submitting once.
+4. Inspect each result. A batch can partially succeed. Follow the host in **Monitoring**, where you can inspect running jobs. A service restart reloads saved sessions.
+5. When `RUN` reaches zero, check suspended jobs and any workloads outside LSF separately. With reboot off, the host stays closed. Perform the work, verify its health and use **Open** when it can accept new jobs. Check the resulting state and audit history.
 
-### 5. Reports & Analytics
-- **Automated Collection**: 15-minute snapshots of job and host utilization
-- **Historical Reports**: Weekly and monthly aggregated usage statistics
-- **Export Capabilities**: CSV exports for external analysis
-- **Lab Attribution**: Usage tracking by laboratory/department
+Stopping a session stops local tracking. Check the real LSF state and any submitted Tower job separately. Resubmitting an active drain may preserve a previous reboot request. See [recovery procedures](MONITORING.md#recovery).
 
-### 6. Notification System
-- **Email Delivery**: Host actions, monitoring completions, status changes, and alerts are sent by email
-- **Immediate Delivery**: Notification batching is disabled for production host-management events
-- **Priority Classification**: Four-level priority system preserved for event severity
-- **Persistent History**: Searchable notification archive
+**Requeue jobs** interrupts work. Verify job ownership, restartability and the destination capacity first. Review the host and affected job list, submit once, then check per-job errors and the new queue state. A partial requeue cannot be undone by reopening the host.
 
-### 7. Infrastructure Context
-- **Grafana-backed Summary**: Read-only cluster-wide demand, compute, storage, and facility signals on `Overview`
-- **Operator-first Layout**: Infrastructure context is condensed into glanceable cards instead of embedding a dashboard
-- **Strict Separation**: These metrics add context only and do not drive host actions
+## Storage
 
-## Architecture Overview
+Use **GPFS** to refresh cluster health, select a degraded node and inspect the component and reason. Compare with `mmhealth node show -N node001`. Fix the cause before resolving a named event. Check the resolved node list before **Resolve event** or **Start GPFS**. The scope `all` covers the cluster. Refresh again and confirm the expected change. A request timeout does not prove that the storage command stopped. See [command mappings](BASH-INTEGRATION.md).
 
-### Technology Stack
-- **Frontend**: React 18 + TypeScript + Vite
-- **Backend**: Node.js 22.12+ with Express.js
-- **Styling**: Tailwind CSS with custom enterprise theme
-- **Authentication**: Session-based with system-account integration
-- **Build System**: Vite with PostCSS and Tailwind
+## Reports and exports
 
-### Key Design Principles
-1. **Unified Backend**: Single API serves both web and terminal interfaces
-2. **Security First**: system-account authentication with group-based authorization
-3. **Operational Safety**: Enhanced validation and confirmation workflows
-4. **Real-time Updates**: Server-Sent Events (SSE) for live status streaming
-5. **State Persistence**: Critical monitoring state survives restarts
-6. **Desktop Operations First**: Authenticated UI is optimized for dense desktop workflows, not mobile
+Choose user or host reports, then weekly or monthly. Check the capture status, last sample and period. Weekly identifiers use the ISO week-year. A new deployment needs samples before meaningful aggregation. **Update Reports** requests current aggregates. Inspect the summary and top consumers, then download the appropriate CSV scope. Keep exports private because they contain user and host details.
 
-## Current Features (Production)
+See [report calculations and examples](REPORTS.md) before comparing totals. Usage is sampled every 15 minutes. Short jobs can fall between samples and long jobs may appear in multiple samples. Use scheduler accounting for billing. Lab attribution comes from the primary group and [configured suffix](ADAPTING.md). Power data has a [separate collection schedule](POWER-USAGE-API-IMPLEMENTATION.md).
 
-### Authentication & Security
-- ✅ system-account integration with `ADMIN_GROUP` group requirement
-- ✅ Local admin fallback for emergency access
-- ✅ Session-based authentication with `SESSION_MAX_AGE_MS` (default 24 hours)
-- ✅ API key authentication for external integrations (Zabbix)
+## End a shift
 
-### Host Operations
-- ✅ Unified `Hosts` workspace for search, selection, inspection, and action review
-- ✅ Open/Close hosts with reason attribution
-- ✅ Monitor hosts until jobs complete
-- ✅ Automated reboots via Tower Automation integration
-- ✅ Force restart capability for stuck monitoring sessions
+Record hosts that must remain closed, running automation IDs and expected follow-up times in your operations log. Check [notification delivery](NOTIFICATIONS.md), clear selected hosts and sign out. Logout ends the browser session. Background work continues.
 
-### Monitoring & Alerts
-- ✅ Overview landing page for cluster state and operator priorities
-- ✅ `Free` hosts overview card for `ok/open` hosts with zero running jobs
-- ✅ Background host availability monitoring (configurable intervals)
-- ✅ Automatic alerts on host status changes
-- ✅ Real-time job queue monitoring
-- ✅ GPU utilization tracking across cluster
-- ✅ GPFS health monitoring
-
-### Reporting
-- ✅ Automated 15-minute usage snapshots
-- ✅ Weekly and monthly aggregated reports
-- ✅ CSV export for Excel/external tools
-- ✅ User and lab-based attribution
-- ✅ Host utilization breakdown
-
-### Integrations
-- ✅ IBM Spectrum LSF job scheduler
-- ✅ Ansible Tower for automated reboots
-- ✅ Zabbix monitoring system (API key auth)
-- ✅ Email notifications
-- ✅ Webhook support for external monitoring
-- ✅ Optional Inventory metadata enrichment for Host Detail (rack, chassis, model, serial, lifecycle)
-
-### Terminal UI (TUI)
-- ✅ Full feature parity with web interface
-- ✅ Interactive menu-driven mode
-- ✅ Direct command-line execution
-- ✅ Batch operation support
-- ✅ Unified backend architecture
-
-## Project Structure
-
-```
-LSF-WebManage/
-├── src/
-│   ├── server/               # Backend server
-│   │   ├── api/routes/       # API endpoints
-│   │   ├── services/         # Business logic
-│   │   ├── utils/            # Utilities and helpers
-│   │   ├── middleware/       # Express middleware
-│   │   └── config/           # Configuration files
-│   ├── components/           # React components
-│   ├── hooks/                # Custom React hooks
-│   ├── utils/                # Frontend utilities
-│   └── assets/               # Static assets
-├── bash/                     # System administration scripts
-│   ├── check.sh              # Host status checking
-│   └── log_utils.sh          # Logging utilities
-├── TUI/                      # Terminal User Interface
-│   ├── bin/manage-cli.js     # CLI entry point
-│   └── src/commands/         # TUI command handlers
-├── docs/                     # Documentation (you are here)
-├── data/                     # Runtime data storage
-│   ├── monitoring-state.json # Persistent monitoring state
-│   └── monitoring-history.json
-└── dist/                     # Built frontend assets
-```
-
-## Recent Major Updates
-
-### October 2025 - Monitoring System Fixes
-- **Critical Fix**: Changed to monitor **running jobs only** (RUN column), not total jobs
-
-- **Timeout Handler**: Now completes monitoring if host reaches 0 jobs during timeout
-- **Force Restart**: Added capability to restart stuck monitoring sessions
-
-### Recent Features Added
-- **Operations Console Redesign**: Task-oriented shell with `Overview`, `Hosts`, `Monitoring`, `GPFS`, and `Reports`
-- **Overview Refinement**: Click-through summary cards for `Closed`, `Busy`, `Full`, `Unavailable`, and `Free`
-- **Monitoring Page Inline Jobs**: Click a host in the monitoring sessions table to view running jobs directly within the page
-- **Infrastructure Signals**: Grafana-backed cluster context for load, compute usage, storage health, and facility capacity
-- **Selection-First Host Actions**: Explicit action review with safer defaults and clearer scope
-- **Inventory Host Context**: Host Detail can deep-link into Inventory and show asset metadata without changing operational truth
-- **Tower Integration**: Automated reboot workflows with callback handling
-- **Zabbix Integration**: API key-based authentication for external monitoring triggers
-- **Enhanced Notifications**: Unified notification service with batching and priority routing
-- **State Persistence**: Monitoring sessions survive server restarts
-- **CSV Exports**: Report download functionality for Excel integration
-- **Command Hardening**: Host/user inputs are validated and safely quoted before shell-backed execution
-- **Safer Auto-Refresh**: UI refresh loops enforce a 30-second minimum interval and do not overlap runs
-
-## Problem Space Addressed
-
-### Before LSF-WebManage
-1. **Manual Administration**: Required command-line expertise and multiple terminal sessions
-2. **Limited Visibility**: No centralized view of system state
-3. **Error-Prone**: Complex commands vulnerable to typos and mistakes
-4. **Communication Gaps**: Manual documentation of system changes
-5. **Time-Consuming**: Manual checking of host status and job completion
-
-### With LSF-WebManage
-1. **Centralized Interface**: Single operations console for all major workflows
-2. **Real-Time Monitoring**: Live status updates and automated tracking
-3. **Automated Workflows**: Hands-free host maintenance with automated reboots
-4. **Comprehensive Logging**: Automatic audit trail of all actions
-5. **Team Collaboration**: Shared visibility and standardized procedures
-
-## Key Benefits
-
-### For System Administrators
-- **Efficiency**: Streamlined workflows reduce time spent on routine tasks
-- **Safety**: Validation and confirmation prevent accidental mistakes
-- **Visibility**: Real-time dashboards replace manual status checks
-- **Automation**: Set-and-forget monitoring with automatic notifications
-
-### For Operations Teams
-- **Accessibility**: Intuitive interface lowers the learning curve
-- **Transparency**: Clear audit trails and action history
-- **Flexibility**: Both web and terminal interfaces for different workflows
-- **Reliability**: State persistence ensures no lost monitoring sessions
-
-### For the Organization
-- **Compliance**: Complete audit logging of all system changes
-- **Efficiency**: Reduced downtime through automated monitoring
-- **Knowledge Sharing**: Standardized procedures reduce reliance on individual expertise
-- **Analytics**: Usage reports inform capacity planning decisions
-
-## Development Status
-
-### Active Development Areas
-- **Release Validation**: Structured review of the redesigned console before replacing the current version
-- **Performance Optimization**: Improved response times under load
-- **Enhanced Security**: Continuous dependency updates and security hardening
-- **Additional Integrations**: Expanding monitoring and alerting capabilities
-- **User Experience**: Refinements based on administrator feedback
-
-### Stable & Production-Ready
-- Core host management features
-- Monitoring and alerting systems
-- Authentication and authorization
-- Reporting and analytics
-- All external integrations (Tower, Zabbix)
-
-### Quality & Testing
-- Automated Vitest suite for backend routes/middleware/utilities and core frontend hooks
-- CI workflow enforces `lint + test coverage + build` on push and pull requests
-- Local pre-merge gate available via `npm run test:ci`
-- External-system behavior (LSF/Tower/Zabbix delivery) still requires targeted smoke checks in real environments
-
-## Documentation Structure
-
-This documentation is organized by topic for easy navigation:
-
-- **[OVERVIEW.md](OVERVIEW.md)** ← You are here
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Technical architecture and design patterns
-- **[API-REFERENCE.md](API-REFERENCE.md)** - Complete API documentation
-- **[MONITORING.md](MONITORING.md)** - Monitoring systems and workflows
-- **[NOTIFICATIONS.md](NOTIFICATIONS.md)** - Notification and alerting systems
-- **[BASH-INTEGRATION.md](BASH-INTEGRATION.md)** - Bash script integration
-- **[TUI-GUIDE.md](TUI-GUIDE.md)** - Terminal UI comprehensive guide
-- **[LSF-INTEGRATION.md](LSF-INTEGRATION.md)** - IBM Spectrum LSF integration
-- **[THEMING.md](THEMING.md)** - UI theming and styling guide
-- **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Common issues and solutions
-- **[DEVELOPMENT.md](DEVELOPMENT.md)** - Development setup and guidelines
-- **[ADAPTING.md](ADAPTING.md)** - Site assumptions, configuration knobs and workarounds
-- **[INVENTORY.md](INVENTORY.md)** - Optional Inventory integration contract (upstream service not published yet)
-
-### External Integration Docs
-- **[zabbix-integration.md](zabbix-integration.md)** - Zabbix integration details
-- **[ZABBIX-QUICK-START.md](ZABBIX-QUICK-START.md)** - Quick setup guide
-- **[HW-STATE.md](HW-STATE.md)** - Hardware state reports from vendor APIs
-
-## Getting Started
-
-### For Users
-1. Navigate to http://localhost:3001
-2. Log in with your system credentials (requires `admins` group membership)
-3. Use the command menu (⌘K or Ctrl+K) for quick navigation
-4. Explore the different features from the navigation menu
-
-### For Developers
-1. See **[DEVELOPMENT.md](DEVELOPMENT.md)** for setup instructions
-2. Review **[ARCHITECTURE.md](ARCHITECTURE.md)** for system design
-3. Check **[API-REFERENCE.md](API-REFERENCE.md)** for API endpoints
-4. Run `npm run test:ci` before pushing changes
-
-### For TUI Users
-1. See **[TUI-GUIDE.md](TUI-GUIDE.md)** for terminal interface usage
-2. Install via `cd TUI && npm install`
-3. Run interactively: `./bin/manage-cli.js`
-
-## Support & Contact
-
-- **Production URL**: http://localhost:3001
-- **Logs**: `/var/log/lsf-webmanage/manage.log`
-- **Data Directory**: `/var/lib/lsf-webmanage/`
-- **Email**: `admin@example.com`
-
-## Version History
-
-See [CHANGELOG.md](../CHANGELOG.md) for the release history.
-
----
-
-**Last Updated**: November 2026  
-**Status**: Alpha
+For deployment, use the [installation manual](INSTALLATION.md). For missing data or failed changes, start with [troubleshooting](TROUBLESHOOTING.md).

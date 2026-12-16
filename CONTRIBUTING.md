@@ -7,12 +7,7 @@
 
 ## Development setup
 
-```bash
-npm ci
-cp .env.example .env
-npm run dev      # React app through Vite
-node --env-file=.env src/server/index.js        # backend (node --env-file=.env src/server/index.js)
-```
+Follow the [development manual](docs/DEVELOPMENT.md) for both dependency installs and the [quickstart](README.md#quickstart) for local credentials.
 
 The backend expects the IBM Spectrum LSF CLI on the `PATH`. Without a cluster to point at, most integration paths can only be exercised through the mocked tests.
 
@@ -24,11 +19,11 @@ npm run test:coverage
 npm run build
 ```
 
-`npm run test:ci` runs lint and coverage together; CI runs lint, tests and build on Node 22.
+`npm run test:ci` runs lint and coverage together; CI runs lint, tests and build on Node 22 and 24.
 
 ## Code style
 
-- ES modules, no CommonJS in new code.
+- Use ES modules in the app and CommonJS in the terminal package.
 - ESLint config lives in `eslint.config.js`; run `npm run lint` and fix warnings rather than disabling rules.
 - Keep changes scoped. Refactors unrelated to the issue belong in their own pull request.
 

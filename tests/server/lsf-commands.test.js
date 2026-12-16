@@ -80,6 +80,11 @@ describe('lsfCommands', () => {
     expect(result.RECORDS[0].JOBID).toBe('101');
   });
 
+  it.each([undefined, '-', '', '0?'])('rejects an unknown RUN count (%s) during maintenance', async (RUN) => {
+    executeShellCommand.mockResolvedValue(JSON.stringify({ RECORDS: [{ HOST_NAME: 'node003', RUN }] }));
+    await expect(getHostStatus('node003')).rejects.toThrow('invalid RUN');
+  });
+
   it('maps RUN and MAX fields when getting host status', async () => {
     executeShellCommand.mockResolvedValue(
       JSON.stringify({

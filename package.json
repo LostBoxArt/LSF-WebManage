@@ -1,7 +1,7 @@
 {
   "name": "lsf-webmanage",
   "private": true,
-  "version": "0.0.7-alpha.1",
+  "version": "0.0.7-alpha.2",
   "type": "module",
   "description": "HPC administration console for LSF clusters",
   "license": "Apache-2.0",
@@ -14,7 +14,7 @@
     "url": "https://github.com/LostBoxArt/LSF-WebManage/issues"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "dev": "vite",
@@ -41,6 +41,7 @@
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@testing-library/react": "^16.3.0",
     "@types/express": "^4.17.21",
     "@types/express-session": "^1.17.10",
@@ -50,8 +51,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^5.0.5",
     "autoprefixer": "^10.4.18",
-    "eslint": "^8.57.0",
-    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.5",
     "globals": "^17.7.0",
     "jsdom": "^26.1.0",
@@ -66,6 +67,7 @@
     "vitest": "^5.0.5"
   },
   "overrides": {
-    "sqlite3": "^6.0.1"
+    "sqlite3": "^6.0.1",
+    "tar": "^8.1.9"
   }
 }

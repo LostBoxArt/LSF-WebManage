@@ -18,6 +18,7 @@ function registerGPFSCommands(program, executeCommand, config) {
   program
     .command('gpfs <action>')
     .description('Manage GPFS filesystem. Actions: show_health, resolve_event, start_gpfs')
+    .option('--nodes <scope>', 'Comma-separated hosts or all (required for changes)')
     .option('-e, --event <id>', 'Event ID for resolve_event action')
     .action(async (action, options) => {
       const validActions = ['show_health', 'resolve_event', 'start_gpfs'];
@@ -28,6 +29,11 @@ function registerGPFSCommands(program, executeCommand, config) {
         process.exit(1);
       }
 
+      if (action !== 'show_health' && !options.nodes) {
+        console.error('Specify --nodes with hostnames or all for a GPFS change.');
+        process.exitCode = 1;
+        return;
+      }
       let args = action;
       
       // Handle resolve_event which needs an event ID
@@ -49,7 +55,7 @@ function registerGPFSCommands(program, executeCommand, config) {
         args = `${action} ${eventId}`;
       }
 
-      const result = await executeCommand('manage_gpfs', args, options, config);
+      const result = await executeCommand('manage_gpfs', args + ' ' + (options.nodes || 'all'), options, config);
       
       if (result.success) {
         console.log(chalk.green(`✓ GPFS ${action} completed`));

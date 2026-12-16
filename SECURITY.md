@@ -19,8 +19,8 @@ A few settings materially affect the security of a deployment:
 
 - `SESSION_SECRET` — required; the server refuses to start without at least 32 random characters.
 - `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH` — a bcrypt hash, never a plaintext password. Rotate it when access changes.
-- `ADMIN_GROUP` — group membership is the authorization boundary for authenticated users. Keep it narrow.
-- `ZABBIX_API_KEY` — grants access to the API-key-authenticated `/api/zabbix/*` endpoints. Treat it as a credential.
+- `ADMIN_GROUP` — exact group membership is required for system-account login. Keep it narrow.
+- `ZABBIX_API_KEY` — authorizes monitoring, status, health and power requests, including host changes. Treat it as a credential.
 - `GRAFANA_INSECURE_SKIP_TLS_VERIFY` — intended for staging only. Do not enable it against production Grafana.
 - `TOWER_TOKEN`, `INVENTORY_INTEGRATION_TOKEN`, `HPE_PASS`, `DELL_PASS`, `LXCA_PASS` — secrets; supply them through the environment, never in a committed file.
 
@@ -37,10 +37,10 @@ Reports about the hosting environment, clusters you operate, or third-party serv
   TLS reverse proxy that authenticates users; the app has no TLS listener.
 - Reports and error-log endpoints require a session (like the rest of the API).
   Health/readiness endpoints stay anonymous for monitoring.
-- TUI access needs `TUI_CLIENT_TOKEN` and is root-equivalent; treat the token
+- TUI access needs `TUI_CLIENT_TOKEN` and grants local administrator privileges; treat the token
   like an admin password and give it to nobody who should not run host actions.
 - Tower callbacks require `TOWER_CALLBACK_TOKEN`; enable Tower only with it set.
 - Data files are created 0600 inside `DATA_DIR`; keep the directory 0700 and
   `.env` 0600.
 - Known alpha gaps: no role split beyond session auth for reports/downloads,
-  and the optional SMTP integration verifies TLS by default after 0.0.7.
+  including access by holders of the shared terminal token.

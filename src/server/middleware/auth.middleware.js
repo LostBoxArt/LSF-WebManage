@@ -29,8 +29,7 @@ const isTrustedTuiRequest = (req) => {
 
 export const requireAuth = (req, res, next) => {
   if (isTrustedTuiRequest(req)) {
-    req.isTrustedTui = true;
-    req.session.user = { username: 'tui', isLocalAdmin: true };
+    req.tuiUser = { username: 'tui', isLocalAdmin: true };
     return next();
   }
 
@@ -43,7 +42,7 @@ export const requireAuth = (req, res, next) => {
 
 export const requireLocalAdmin = (req, res, next) => {
   if (isTrustedTuiRequest(req)) {
-    req.session.user = { username: 'tui', isLocalAdmin: true };
+    req.tuiUser = { username: 'tui', isLocalAdmin: true };
     return next();
   }
 

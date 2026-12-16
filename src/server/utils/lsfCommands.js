@@ -162,7 +162,11 @@ export const getHostStatus = async (hostname) => {
     }
     
     const record = result.RECORDS[0];
-    const running = parseInt(record.RUN, 10) || 0;
+    // A missing counter must never signal an empty host to the reboot workflow.
+    if (!/^\d+$/.test(String(record.RUN ?? '').trim())) {
+      throw new Error('Missing or invalid RUN count for ' + hostname);
+    }
+    const running = Number(record.RUN);
     const max = parseInt(record.MAX, 10) || 0;
     const njobs = parseInt(record.NJOBS, 10) || 0;
     const utilization = max > 0 ? Math.round((running / max) * 100) : 0;

@@ -30,7 +30,7 @@ in distributions.
   holders ship inside each package in `node_modules/`; the full dependency
   list with resolved versions is in `package-lock.json`.
 * The terminal client in `TUI/` depends on chalk, commander, conf, inquirer,
-  ora, table and axios (MIT/BSD-3-Clause/Apache-2.0).
-* No GPL, AGPL, LGPL, MPL, EPL or SSPL components are used.
+  ora, table and axios (MIT/BSD-3-Clause).
+* See `TUI/package-lock.json` for resolved terminal client dependencies.
 * Product names referenced in the documentation are trademarks of their
   respective owners.

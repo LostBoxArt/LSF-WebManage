@@ -6,19 +6,23 @@ A web UI and terminal UI for administering an IBM Spectrum LSF cluster. It wraps
 
 Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessions) and on the filesystem (logs, reports) — no external database required.
 
+**[Manuals](docs/README.md)** · [Install and upgrade](docs/INSTALLATION.md) · [Operator guide](docs/OVERVIEW.md) · [API](docs/API-REFERENCE.md) · [Terminal client](docs/TUI-GUIDE.md)
+
 ## What it does
 
 - **Host management** — open/close hosts, list unavailable hosts, requeue jobs, drain and reboot through Ansible Tower workflows
 - **Job and GPU status** — running jobs by user or queue, GPU availability, monitor hosts until their jobs finish
-- **Queues** — inspect queue state and host membership
+- **Queues** — inspect queue state and job counts
 - **Monitoring** — live log streaming and host availability checks
 - **GPFS health** — IBM Spectrum Scale `mmhealth` / `mmstartup` state surfaced in the UI
 - **Reports** — weekly/monthly usage summaries, hardware state, power/CPU reports, CSV export
 - **Notifications** — email alerts plus optional Zabbix and Grafana integration
-- **Asset context** — optional read-only enrichment from a separate Inventory service (see [docs/INVENTORY.md](docs/INVENTORY.md); that service is not published yet)
-- **TUI** — the same operations from a terminal via `TUI/bin/manage-cli.js`
+- **Asset context** — optional read-only enrichment from a separate Inventory service (see [docs/INVENTORY.md](docs/INVENTORY.md))
+- **TUI** — host, storage, monitoring and report commands via `TUI/bin/manage-cli.js`
 
 ## Screenshots
+
+Illustrative screens use synthetic data. Available panels depend on configuration.
 
 | | |
 | --- | --- |
@@ -28,7 +32,7 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 
 ## Requirements
 
-- **Node.js 22.12 or newer** — the server, build and test toolchain require Node 22.12+ (CI runs 22)
+- **Node.js 22.13+ on the 22.x line or Node 24+** and npm. CI targets 22 and 24.
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
 - **IBM Spectrum Scale** CLI under `/usr/lpp/mmfs/bin` for storage health; passwordless SSH from the service account to GPU nodes for `nvidia-smi`; GPFS actions use `sudo -n mmhealth`/`mmstartup`, so grant the service account passwordless sudo for those two binaries (optional)
 - **Linux host** — the backend shells out to LSF utilities and reads system accounts
@@ -36,46 +40,29 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 
 ## Quickstart
 
+Use a fresh checkout on a Linux LSF client. For a downloaded source archive, start in the extracted directory and skip the first two commands.
+
 ```bash
 git clone https://github.com/LostBoxArt/LSF-WebManage.git
 cd LSF-WebManage
-
 npm ci
+umask 077
 cp .env.example .env
-chmod 600 .env   # holds the session secret and integration tokens
-
-# 1. the server refuses to start without a strong session secret
-printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
-
-# 2. create a local admin (writes a bcrypt hash into .env)
-printf '%s\n' 'your-password' | npm run setup-admin  # password never enters shell history
-
+printf '\nSESSION_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+npm run setup-admin
 npm run build
-node --env-file=.env src/server/index.js
+npm start
 ```
 
-The UI is served at <http://localhost:3001> (or whatever `PORT` you set). It binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only behind a TLS reverse proxy that adds authentication.
-`SERVER_BASE_URL` should match the public URL and defaults to `http://localhost:<PORT>`.
+Open <http://127.0.0.1:3001> and sign in as `admin` using the password you entered. Choose a unique, nonempty password of at most 72 bytes. The server listens on loopback by default. Check `/api/health` for liveness and `/api/health/ready` for LSF availability. Without LSF, expect a degraded readiness result.
 
-The terminal client lives in `TUI/` (it is not published to npm; install it from the checkout): `cd TUI && npm ci`, then either run
-`node TUI/bin/manage-cli.js <command>` from the repo or install the wrapper with
-`sudo TUI/install.sh`. It authenticates with `TUI_CLIENT_TOKEN` (set it in the
-server `.env` and export the same value for the CLI); see
-[docs/TUI-GUIDE.md](docs/TUI-GUIDE.md).
+`npm start` loads `.env` if present. Do not source it in a shell because shell expansion can corrupt the bcrypt hash. For development, start `npm run dev` in another terminal. For a persistent deployment use the [Linux service and proxy manual](docs/INSTALLATION.md).
 
-The server reads configuration from the process environment only; it does not parse `.env` itself. Load it with Node's built-in loader (Node 20.6+):
-
-```bash
-node --env-file=.env src/server/index.js
-```
-
-Do not `source .env` in a shell: values such as the bcrypt hash (`$2b$…`) and the app subtitle would be mangled by shell expansion.
-
-For frontend development, `npm run dev` serves the React app through Vite (it proxies `/api` to port 3001); run the backend separately with `node --env-file=.env src/server/index.js`. `npm start` runs the backend without loading `.env`, so export the variables first (or use the `node --env-file` form).
+Install the terminal dependencies with `npm ci --prefix TUI`. See the [client manual](docs/TUI-GUIDE.md) before enabling the privileged shared token.
 
 ## Configuration
 
-`.env.example` is the canonical reference: every setting the application understands, grouped by subsystem, with placeholder values. Copy it to `.env` and fill in what you need. Never commit real tokens, passwords or hostnames.
+The [environment template](.env.example) groups settings by subsystem. Copy it to `.env` and fill in what you need. Never commit real tokens, passwords or hostnames.
 
 It covers the server and session store, local admin credentials and the admin group, SMTP notifications, Tower drain/reboot callbacks, Zabbix, the inventory API, Grafana, hardware-state and power reports, HPE/Dell/Lenovo hardware APIs, GPFS paths, file ownership and frontend branding.
 
@@ -95,18 +82,7 @@ tests/             Vitest suite
 
 ## Documentation
 
-- [docs/OVERVIEW.md](docs/OVERVIEW.md) — features, status, navigation
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components and data flow
-- [docs/API-REFERENCE.md](docs/API-REFERENCE.md) — HTTP API
-- [docs/LSF-INTEGRATION.md](docs/LSF-INTEGRATION.md) — LSF command usage
-- [docs/BASH-INTEGRATION.md](docs/BASH-INTEGRATION.md) — shell integration
-- [docs/TUI-GUIDE.md](docs/TUI-GUIDE.md) — terminal client
-- [docs/MONITORING.md](docs/MONITORING.md), [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)
-- [docs/zabbix-integration.md](docs/zabbix-integration.md), [docs/ZABBIX-QUICK-START.md](docs/ZABBIX-QUICK-START.md)
-- [docs/HW-STATE.md](docs/HW-STATE.md)
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [docs/THEMING.md](docs/THEMING.md), [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
-- [docs/ADAPTING.md](docs/ADAPTING.md) — every site assumption and how to change it
-- [docs/INVENTORY.md](docs/INVENTORY.md) — optional asset-enrichment integration (upstream service not published yet)
+The [manual index](docs/README.md) covers deployment, daily operations, troubleshooting, API clients, optional integrations and release review. Start with [site configuration](docs/ADAPTING.md) before enabling any external system.
 
 ## Contributing
 

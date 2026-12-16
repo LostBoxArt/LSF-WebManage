@@ -1,13 +1,13 @@
 # HW State
 
-Hardware health for every cluster host, collected from the three vendor
+Hardware health for eligible physical hosts, collected from configured vendor
 management appliances and surfaced in the **HW State** tab of the operations
 console.
 
 - **Tab:** left sidebar, directly below *Reports*
 - **API:** `GET /api/hw-state`, `GET /api/hw-state/:hostname`, `POST /api/hw-state/refresh`
 - **Collector:** `scripts/hw_state_report.py`
-- **Cadence:** every 15 minutes via `src/server/utils/hwStateScheduler.js`
+- **Cadence:** when enabled, every 15 minutes by default via `src/server/utils/hwStateScheduler.js`
 
 ---
 
@@ -43,8 +43,7 @@ auditable. VMs have no BMC and no hardware health, so including them would only
 produce permanent false "unmanaged" rows.
 
 Physical hosts that no vendor manager knows about *are* still listed, with health
-`unmanaged` — that is a deliberate gap indicator. The NVIDIA DGX nodes are the
-canonical example: real hardware with no HPE/Dell/Lenovo manager.
+`unmanaged` — that is a deliberate gap indicator.
 
 If Inventory is unavailable, classification degrades to rule 1 only: unmanaged
 physical hosts are temporarily absent rather than wrongly listed, and the run
@@ -60,8 +59,8 @@ logs `WARNING Inventory unavailable: unmanaged-host detection is degraded`.
 | Dell OpenManage Enterprise | `POST /api/SessionService/Sessions` → `X-Auth-Token` header | `GET /api/DeviceService/Devices?$top=500`, follow `@odata.nextLink` |
 | Lenovo XClarity Administrator | `POST /sessions` → cookie jar + `X-Csrf-Token`; `DELETE /sessions/{id}` on exit | `GET /nodes?includeAttributes=…` |
 
-All three appliances use self-signed certificates, so the collector uses an
-unverified TLS context — matching `all_vendor_power_cpu_report.py`.
+TLS verification is enabled by default. Install the relevant CA certificates.
+Use `VENDOR_INSECURE_SKIP_TLS_VERIFY=true` only in isolated test environments.
 
 A failure in one vendor is recorded in the snapshot's `vendors` block and shown
 as a "Partial data" banner in the UI; it does not fail the run. If *all three*
@@ -99,15 +98,14 @@ The BMC address comes from the vendor API itself:
 - Dell — `DeviceManagement[0].NetworkAddress`, falling back to `DnsName`
 - Lenovo — `mgmtProcIPaddress`
 
-This is vendor-accurate. Note the older host-detail panel derives its BMC link by
-appending `-ilo` to the hostname (`buildBmcUrl` in `OperationsConsole.tsx`),
-which is only correct for HPE. HW State does not use that heuristic.
+The host detail fallback constructs a DNS name using the build-time
+`VITE_BMC_HOST_SUFFIX`. Set it to match your BMC naming scheme.
 
 ## Hostname normalization
 
 `normalize_host()` (Python), `normalizeHwStateHostname()` (Node) and
 `normalizePowerUsageHostname()` all lowercase, drop the domain, and strip a
-trailing `-ilo`, so `node056.example.com`, `node056-ilo` and `node056` are the
+trailing `BMC_HOST_SUFFIX` (default `-ilo`), so `node001.example.com`, `node001-ilo` and `node001` are the
 same key across every layer.
 
 ---
@@ -126,27 +124,7 @@ same key across every layer.
 | `HW_STATE_SCHEDULE_ENABLED` | `false` | Background polling |
 | `HW_STATE_SCHEDULE_INTERVAL_MS` | `900000` | Poll cadence (15 min) |
 
-Vendor credentials are shared with the power report and are **not** stored in the
-repo. In production they live in the root-owned systemd drop-in
-`/etc/systemd/system/lsf-webmanage.service.d/power-report.conf`:
-`HPE_USER`/`HPE_PASS`, `DELL_USER`/`DELL_PASS`, `LXCA_USER`/`LXCA_PASS`,
-plus `INVENTORY_INTEGRATION_TOKEN` for asset enrichment.
-
-### Read-only service accounts
-
-The collector only ever issues `GET` requests, so it must run as a read-only
-user on each appliance:
-
-| Vendor | Create | Role |
-|---|---|---|
-| HPE OneView | `POST /rest/users` | `Read only` |
-| Dell OME | `POST /api/AccountService/Accounts` | Viewer |
-| Lenovo XClarity | `POST /userAccounts` | read-only role group |
-
-Rotate the corresponding `*_USER`/`*_PASS` values in the drop-in and restart the
-service. Verify with one clean collector cycle (no `collection failed` lines).
-
----
+Set `HW_STATE_ENABLED=true` for API access and `HW_STATE_SCHEDULE_ENABLED=true` for automatic collection. The [sample environment](../.env.example) uses `/var/lib/lsf-webmanage/hw-state`. Set `MANAGE_BASE` and the privileged `TUI_CLIENT_TOKEN` for fleet queries. Supply HTTPS manager origins and read-only vendor credentials as described in [power collection](POWER-USAGE-API-IMPLEMENTATION.md). Keep secrets outside the checkout. Hardware collection authenticates to the appliances and reads inventory and health. Rotate credentials in the service environment, restart and verify a fresh snapshot.
 
 ## Operations
 
@@ -166,11 +144,11 @@ Cluster hosts=50 source=manage critical=1 ok=46 unknown=1 unmanaged=1 warning=1
 SNAPSHOT_FILE .../hw_state_20260115_090000.json
 ```
 
-Run it manually (add `--dry-run` to avoid writing a snapshot):
+Run manually with service variables exported. Use a different directory for a single host to avoid replacing the fleet view.
 
 ```bash
 python3 scripts/hw_state_report.py --out-dir ./data/hw-state --dry-run
-python3 scripts/hw_state_report.py --host node056        # single host
+python3 scripts/hw_state_report.py --host node001 --dry-run
 ```
 
 ### Troubleshooting
@@ -185,8 +163,4 @@ python3 scripts/hw_state_report.py --host node056        # single host
 | A host is missing entirely | It is classified as a VM, or has no Inventory record. Check `excluded_non_physical` in the newest snapshot. |
 | `WARNING Inventory enrichment batch failed` | Inventory token invalid/expired; rack, room and manufacturer go blank but health still works |
 
-Inventory enrichment note: `/api/inventory` is a session-protected UI endpoint
-and returns a `302` to token clients. The machine-facing endpoint is
-`/api/integration/hosts`, which requires a `hostnames` parameter (it answers
-`422` without one) and rejects URLs beyond roughly 2 KB. The collector therefore
-queries hosts in batches.
+The optional [Inventory endpoint](INVENTORY.md) must support a comma-separated `hostnames` parameter. Reduce `INVENTORY_BATCH_SIZE` if a proxy rejects long URLs.

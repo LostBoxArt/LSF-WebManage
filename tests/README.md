@@ -9,6 +9,8 @@
 ## Run
 
 ```bash
+npm ci
+npm ci --prefix TUI
 npm test
 ```
 
@@ -48,7 +50,7 @@ npm run test:ci
 
 Automated tests are necessary but not sufficient for the redesigned authenticated UI.
 
-Before replacing the current version, combine the automated suite with the contribution rules in:
+Before replacing the current version, combine the automated suite with the staging checks in the [release review](../docs/OPERATIONS-CONSOLE-RELEASE-REVIEW.md). See also
 
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md)
 

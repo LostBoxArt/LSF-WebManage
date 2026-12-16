@@ -39,18 +39,6 @@ const findLatestReportFile = async (dirPath, host) => {
       return REPORT_FILENAME_REGEX.test(name);
     });
 
-  if (host && candidates.length === 0) {
-    const fallbackCandidates = entries
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .filter((name) => REPORT_FILENAME_REGEX.test(name));
-
-    if (fallbackCandidates.length > 0) {
-      fallbackCandidates.sort();
-      return path.join(dirPath, fallbackCandidates[fallbackCandidates.length - 1]);
-    }
-  }
-
   if (candidates.length === 0) {
     return null;
   }

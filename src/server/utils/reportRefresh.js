@@ -21,8 +21,13 @@ export const runReportRefresh = async ({ label, scriptPath, reportDir, timeoutMs
     throw new Error(`${label} generator script is not configured`);
   }
 
-  if (activeRefreshes.has(label)) {
-    return activeRefreshes.get(label);
+  // Never return a different host's refresh as the requested result.
+  const current = activeRefreshes.get(label);
+  if (current) {
+    if (current.host !== host) {
+      throw new Error(label + ' is busy with another scope');
+    }
+    return current.run;
   }
 
   const run = (async () => {
@@ -58,7 +63,7 @@ export const runReportRefresh = async ({ label, scriptPath, reportDir, timeoutMs
     activeRefreshes.delete(label);
   });
 
-  activeRefreshes.set(label, run);
+  activeRefreshes.set(label, { host, run });
   return run;
 };
 

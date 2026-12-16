@@ -37,7 +37,7 @@ router.post('/keys', requireLocalAdmin, (req, res) => {
     }
   }
 
-  const createdBy = req.session?.user?.username || 'unknown';
+  const createdBy = req.tuiUser?.username || req.session?.user?.username || 'unknown';
   const { key, record } = zabbixKeyStore.createKey({ label, createdBy, expiresAt });
 
   return res.status(201).json({
@@ -97,7 +97,7 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
   
   try {
     // Validate request body
-    const { host, reason, reboot, reopen, user } = req.body;
+    const { host, reason, reboot, reopen, user } = req.body || {};
 
     if (!host || typeof host !== 'string') {
       return res.status(400).json({
@@ -113,9 +113,11 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
       });
     }
 
-    // Use provided values or defaults from config
-    const shouldReboot = reboot !== undefined ? Boolean(reboot) : config.zabbix.defaultSettings.reboot;
-    const shouldReopen = reopen !== undefined ? Boolean(reopen) : config.zabbix.defaultSettings.reopen;
+    if ([reboot, reopen].some(value => value !== undefined && typeof value !== 'boolean')) {
+      return res.status(400).json({ error: 'Bad Request', message: 'reboot and reopen must be JSON booleans' });
+    }
+    const shouldReboot = reboot ?? config.zabbix.defaultSettings.reboot;
+    const shouldReopen = reopen ?? config.zabbix.defaultSettings.reopen;
     const userName = user || config.zabbix.defaultSettings.user;
 
     if (!shouldReboot && reopen !== undefined && shouldReopen) {

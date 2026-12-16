@@ -85,7 +85,8 @@ describe('auth middleware', () => {
     requireAuth(req, res, next);
 
     expect(next).toHaveBeenCalledOnce();
-    expect(req.session.user).toEqual({ username: 'tui', isLocalAdmin: true });
+    expect(req.session.user).toBeUndefined();
+    expect(req.tuiUser).toEqual({ username: 'tui', isLocalAdmin: true });
   });
 
   it('requireLocalAdmin rejects authenticated non-admin users', () => {

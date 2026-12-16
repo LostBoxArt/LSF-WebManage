@@ -16,7 +16,7 @@ function registerMonitorCommands(program, executeCommand, config) {
   // Monitor host command
   program
     .command('monitor-host <hosts...>')
-    .description('Monitor host(s) for job completion with optional reboot. Example: manage monitor-host node001 node002 --user john --reason "Linger user" --reboot')
+    .description('Monitor host(s) for job completion with optional reboot. Example: manage monitor-host node001 node002 --user operator --reason "Maintenance" --reboot')
     .option('-u, --user <name>', 'Your name for logging', '')
     .option('-r, --reason <reason>', 'Reason for monitoring', '')
     .option('--reboot', 'Trigger Tower reboot when jobs reach 0')
@@ -63,74 +63,30 @@ function registerMonitorCommands(program, executeCommand, config) {
         openAfterReboot: Boolean(options.openAfterReboot)
       };
       
-      // For single execution mode (no auto-refresh)
-      if (!options.autoRefresh) {
-        const result = await executeCommand('monitor_host', args, options, config);
-        
-        if (result.success) {
-          console.log(chalk.green(`✓ Successfully started monitoring ${hostname}`));
-          if (options.reboot) {
-            console.log(
-              chalk.yellow(
-                `   Tower reboot will be triggered when jobs reach 0${options.openAfterReboot ? ' and the host will reopen afterward' : ' and the host will remain closed afterward'}`
-              )
-            );
-          }
-          console.log(result.output);
-        } else {
-          console.error(chalk.red(`Error monitoring host: ${result.error}`));
-        }
+      const result = await executeCommand('monitor_host', args, options, config);
+      if (!result.success) {
+        console.error(chalk.red('Monitoring request failed: ' + result.error));
         return;
       }
-      
-      // Auto-refresh mode
-      console.log(chalk.cyan(`Monitoring ${hostname}. Press Ctrl+C to stop.`));
-      
-      const interval = parseInt(options.interval, 10) * 1000;
-      let lastOutput = '';
-      
-      // Initial execution
-      await runMonitor();
-      
-      // Set up refresh interval
-      const refreshTimer = setInterval(runMonitor, interval);
-      
-      // Handle graceful shutdown
-      process.on('SIGINT', () => {
-        clearInterval(refreshTimer);
-        console.log(chalk.yellow('\nMonitoring stopped.'));
-        process.exit(0);
-      });
-      
-      // Execute monitor command and update display
-      async function runMonitor() {
-        try {
-          process.stdout.write('\x1Bc'); // Clear console
-          console.log(chalk.cyan(`=== Monitoring ${hostname} (Refreshes every ${options.interval}s) ===`));
-          console.log(chalk.cyan(`User: ${userName} | Reason: ${reason}`));
-          console.log(chalk.cyan('Press Ctrl+C to stop monitoring\n'));
-          
-          const result = await executeCommand('monitor_host', args, options, config);
-          
-          if (result.success) {
-            // Only display if output has changed
-            if (lastOutput !== result.output) {
-              lastOutput = result.output;
-              console.log(result.output);
-            } else {
-              console.log(lastOutput);
-            }
-          } else {
-            console.error(chalk.red(`Error: ${result.error}`));
-          }
-          
-          // Show last refresh time
-          const now = new Date();
-          const timeString = now.toLocaleTimeString();
-          console.log(chalk.gray(`\nLast refresh: ${timeString}`));
-        } catch (error) {
-          console.error(chalk.red(`Monitoring error: ${error.message}`));
+      console.log(result.output);
+      if (!options.autoRefresh) return;
+
+      // Submitting the action again would replace the session and could trigger another reboot.
+      const interval = Math.max(5, Number.parseInt(options.interval, 10) || 5) * 1000;
+      console.log(chalk.cyan('Watching ' + hostname + '. Ctrl+C stops this display only.'));
+      while (true) {
+        await new Promise(resolve => setTimeout(resolve, interval));
+        const status = await executeCommand('host_monitoring_status', '', options, config);
+        if (!status.success) {
+          console.error(chalk.red('Status unavailable: ' + status.error));
+          return;
         }
+        const active = status.data.sessions.filter(session => hosts.includes(session.host));
+        if (!active.length) {
+          console.log('No matching active sessions. Check history for the outcome.');
+          return;
+        }
+        console.table(active, ['host', 'status', 'jobCount']);
       }
     });
 

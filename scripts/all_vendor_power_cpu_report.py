@@ -7,7 +7,6 @@ import csv
 import http.cookiejar
 import json
 import os
-import ssl
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -18,8 +17,8 @@ from urllib import request
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.cluster_hosts import (  # noqa: E402
-    collect_inventory_hosts,
     collect_manage_hosts,
+    vendor_ssl_context,
     normalize_host,
 )
 
@@ -55,7 +54,7 @@ def collect_hpe_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("HPE_USER")
     password = require_env("HPE_PASS")
 
-    ctx = ssl._create_unverified_context() if os.getenv("VENDOR_INSECURE_SKIP_TLS_VERIFY", "").lower() == "true" else ssl.create_default_context()
+    ctx = vendor_ssl_context()
     login = request.Request(
         HPE_BASE + "/rest/login-sessions",
         data=json.dumps({"userName": user, "password": password}).encode(),
@@ -65,7 +64,7 @@ def collect_hpe_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     with request.urlopen(login, context=ctx, timeout=30) as resp:
         token = json.loads(resp.read().decode())["sessionID"]
 
-    headers = {"auth": token, "X-API-Version": "8400"}
+    headers = {"auth": token, "X-API-Version": os.getenv("HPE_API_VERSION", "8400")}
     req = request.Request(HPE_BASE + "/rest/server-hardware?start=0&count=500", headers=headers)
     with request.urlopen(req, context=ctx, timeout=60) as resp:
         members = json.loads(resp.read().decode()).get("members", [])
@@ -101,7 +100,7 @@ def collect_dell_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("DELL_USER")
     password = require_env("DELL_PASS")
 
-    ctx = ssl._create_unverified_context() if os.getenv("VENDOR_INSECURE_SKIP_TLS_VERIFY", "").lower() == "true" else ssl.create_default_context()
+    ctx = vendor_ssl_context()
     login = request.Request(
         DELL_BASE + "/api/SessionService/Sessions",
         data=json.dumps({"UserName": user, "Password": password, "SessionType": "API"}).encode(),
@@ -123,10 +122,16 @@ def collect_dell_rows(target_host: str | None = None) -> list[dict[str, Any]]:
         ]
 
     def dell_report_power_map() -> dict[str, float]:
+        report_id = os.getenv("DELL_POWER_REPORT_ID", "").strip()
+        if not report_id:
+            return {}
+        if not report_id.isdecimal() or int(report_id) < 1:
+            print("WARNING Ignoring invalid DELL_POWER_REPORT_ID", file=sys.stderr)
+            return {}
         out: dict[str, tuple[str, float]] = {}
         run_req = request.Request(
             DELL_BASE + "/api/ReportService/Actions/ReportService.RunReport",
-            data=json.dumps({"ReportDefId": 2002}).encode(),
+            data=json.dumps({"ReportDefId": int(report_id)}).encode(),
             headers={"X-Auth-Token": token, "Content-Type": "application/json"},
             method="POST",
         )
@@ -134,7 +139,7 @@ def collect_dell_rows(target_host: str | None = None) -> list[dict[str, Any]]:
             with request.urlopen(run_req, context=ctx, timeout=120):
                 pass
             rows_req = request.Request(
-                DELL_BASE + "/api/ReportService/ReportDefs(2002)/ReportResults/ResultRows",
+                DELL_BASE + f"/api/ReportService/ReportDefs({int(report_id)})/ReportResults/ResultRows",
                 headers={"X-Auth-Token": token},
             )
             with request.urlopen(rows_req, context=ctx, timeout=120) as resp:
@@ -197,7 +202,7 @@ def collect_lenovo_rows(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("LXCA_USER")
     password = require_env("LXCA_PASS")
 
-    ctx = ssl._create_unverified_context() if os.getenv("VENDOR_INSECURE_SKIP_TLS_VERIFY", "").lower() == "true" else ssl.create_default_context()
+    ctx = vendor_ssl_context()
     jar = http.cookiejar.CookieJar()
     opener = request.build_opener(request.HTTPCookieProcessor(jar), request.HTTPSHandler(context=ctx))
 
@@ -308,15 +313,7 @@ def main() -> int:
     args = parser.parse_args()
 
     target_host = normalize_host(args.host)
-    cluster_hosts: set[str] = set()
-
-    try:
-        cluster_hosts = collect_inventory_hosts(target_host or None)
-    except Exception as exc:
-        print(f"WARNING Inventory host source unavailable: {exc}")
-
-    if not cluster_hosts:
-        cluster_hosts = collect_manage_hosts(target_host or None)
+    cluster_hosts = collect_manage_hosts(target_host or None)
 
     if not cluster_hosts:
         raise RuntimeError("No cluster hosts available for report generation")
@@ -328,12 +325,6 @@ def main() -> int:
 
     if not vendor_rows and not target_host:
         raise RuntimeError("No vendor power data could be collected")
-
-    if vendor_rows and not target_host:
-        for row in vendor_rows:
-            key = normalize_host(str(row.get("host") or ""))
-            if key:
-                cluster_hosts.add(key)
 
     merged = merge_cluster_rows(vendor_rows, cluster_hosts)
     out_path = write_report(merged, args.out_dir, target_host or None)

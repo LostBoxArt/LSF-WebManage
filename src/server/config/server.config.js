@@ -110,7 +110,6 @@ export default {
     timeout: 30000, // 30 seconds timeout for API calls
     retries: 2,
     lsfInitializationDelay: 6 * 60 * 1000, // 6 minutes wait for LSF to initialize after reboot (in milliseconds)
-    callbackTimeout: Number(process.env.TOWER_CALLBACK_TIMEOUT_MS || 60 * 60 * 1000) // 60 minutes timeout waiting for Tower callback (in milliseconds)
   },
   zabbix: {
     enabled: String(process.env.ZABBIX_ENABLED || 'false').toLowerCase() === 'true',

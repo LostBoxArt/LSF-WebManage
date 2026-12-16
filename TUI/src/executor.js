@@ -270,6 +270,7 @@ async function executeCommand(command, args = '', options = {}, config) {
       ...(config.clientToken ? { 'x-client-token': config.clientToken } : {})
     };
 
+    requestConfig.maxRedirects = 0;
     const response = await axios(requestConfig);
 
     // Process successful response
@@ -313,7 +314,7 @@ async function executeCommand(command, args = '', options = {}, config) {
         errorMessage = `DNS lookup failed. Cannot resolve hostname in ${config.apiEndpoint}`;
       } else if (error.code === 'CERT_HAS_EXPIRED' || error.code === 'DEPTH_ZERO_SELF_SIGNED_CERT' || 
                 error.code === 'ERR_TLS_CERT_ALTNAME_INVALID' || error.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE') {
-        errorMessage = `SSL certificate error: ${error.code}.\nTry adding "rejectUnauthorized": false to your config file or provide a valid certificate.`;
+        errorMessage = `SSL certificate error: ${error.code}.\nCheck the server hostname and configure certificatePath for your trusted CA.`;
       } else {
         errorMessage = `No response received from server. Check if the server at ${config.apiEndpoint} is running.`;
       }

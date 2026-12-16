@@ -17,8 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # vitest 5 requires Node 22.12+; the runtime itself supports 20+
-        node-version: [22]
+        node-version: [22, 24]
 
     steps:
       - name: Checkout
@@ -47,7 +46,8 @@ jobs:
       - name: Syntax-check scripts
         run: |
           python3 -m py_compile scripts/*.py scripts/lib/*.py
-          bash -n bash/*.sh TUI/install.sh scripts/test-zabbix-api.sh
+          for script in bash/*.sh TUI/install.sh scripts/*.sh; do bash -n "$script"; done
+          python3 scripts/check-docs.py
 
       - name: Test
         run: npm run test:coverage

@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
+## [0.0.7-alpha.2] - Unreleased
+
+- Added installation, operator, upgrade, power, Zabbix handoff and release manuals. CI checks local documentation links and API coverage.
+- Updated the Node toolchain and dependency locks. Use Node 22.13+ on 22.x or Node 24+.
+- The CLI installer now creates a per-user link to an existing install. Install dependencies first. It no longer installs system packages, rewrites shell profiles or removes old files.
+- Terminal watches submit a drain once. GPFS mutations require explicit node scope. Token authentication is request-scoped.
+- System login checks exact group names. Maintenance rejects missing RUN data.
+- Fleet power collection follows LSF membership. Configure `DELL_POWER_REPORT_ID` to enable the optional OME fallback. Scheduled power collection now honors its switch and targeted refreshes cannot substitute a fleet file.
+- The Zabbix probe uses an environment credential and sends only read requests. The monitor endpoint rejects string values for reboot and reopen.
+
 ## [0.0.7-alpha.1] - 2026-11-02
 
 ### Security

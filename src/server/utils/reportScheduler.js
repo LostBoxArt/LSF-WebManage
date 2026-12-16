@@ -25,7 +25,7 @@ export const createReportScheduler = (label, refresh) => {
   };
 
   const start = (config) => {
-    if (!config?.enabled || !config?.scheduleEnabled) {
+    if (!config?.scheduleEnabled || config.enabled === false) {
       logInfo(`${label} scheduler is disabled`);
       return;
     }

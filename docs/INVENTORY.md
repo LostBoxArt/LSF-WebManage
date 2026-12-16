@@ -1,10 +1,6 @@
 # Inventory integration (optional)
 
-> **Status: the Inventory service is not published yet.** It is a separate
-> project that is planned for release as its own FOSS project
-> later. Until then this repository ships only the *client* side of the
-> integration. LSF-WebManage runs fully without it, and nothing here is
-> required for host management, monitoring, GPFS or reports.
+This repository includes an optional client. Supply a compatible read-only endpoint or leave it disabled. LSF determines fleet membership.
 
 ## What it does
 
@@ -21,8 +17,7 @@ Authorization: Bearer <INVENTORY_INTEGRATION_TOKEN>
 Accept: application/json
 ```
 
-* `hostnames` — one or more names, short or FQDN (the client sends the short
-  host name it is showing).
+* `hostnames` — one or more names, short or FQDN (the client requests the name supplied by the host view).
 * `lifecycle` — `active`, `archived` or `all` (the client always asks `all`).
 
 The response must contain a `rows` array. The client renders the first row and
@@ -79,7 +74,7 @@ Errors are tolerated: any non-2xx, timeout or malformed body marks the panel
 | --- | --- |
 | `INVENTORY_ENABLED` | `true` to turn the integration on |
 | `INVENTORY_BASE_URL` | Base URL of the Inventory service (no trailing API path) |
-| `INVENTORY_INTEGRATION_TOKEN` | Bearer token; the service returns `503` when it has none configured |
+| `INVENTORY_INTEGRATION_TOKEN` | Bearer token for the lookup endpoint |
 | `INVENTORY_TIMEOUT_MS` | Request timeout (default 5000) |
 | `INVENTORY_CACHE_TTL_MS` | Per-host cache TTL (default 60000) |
 
@@ -87,15 +82,7 @@ Leaving any of the first three empty disables the feature — the UI then hides
 the inventory panel and the API returns
 `{ "enabled": false, "available": false, "found": false, "context": null }`.
 
-The Python collectors also read `INVENTORY_BASE_URL` /
-`INVENTORY_INTEGRATION_TOKEN` to enrich hardware and power reports when the
-variables are set.
-
-## Running without the Inventory service
-
-Do nothing: leave `INVENTORY_ENABLED` unset. This is the supported default for
-the alpha. The host detail page shows no inventory section; every other
-feature works.
+The Python hardware collector uses the Inventory URL and credential independently of the browser switch. Leave the credentials unset to disable collector enrichment. Without this classification, physical machines absent from all vendor managers cannot be distinguished from VMs. Power collection uses the LSF host list directly.
 
 ## Implementing a compatible endpoint yourself
 
@@ -104,10 +91,13 @@ Any HTTP service can satisfy the contract above. Minimal examples:
 **FastAPI (Python)**
 
 ```python
+import os
 from fastapi import FastAPI, Header, HTTPException
 
 app = FastAPI()
-TOKEN = "replace-me"
+TOKEN = os.environ["INVENTORY_INTEGRATION_TOKEN"]
+if not TOKEN:
+    raise RuntimeError("Configure an inventory token")
 
 @app.get("/api/integration/hosts")
 def integration_hosts(hostnames: str, lifecycle: str = "active",
@@ -133,7 +123,7 @@ def integration_hosts(hostnames: str, lifecycle: str = "active",
 
 ```js
 app.get('/api/integration/hosts', (req, res) => {
-  if (req.headers.authorization !== `Bearer ${process.env.INVENTORY_INTEGRATION_TOKEN}`) {
+  if (!process.env.INVENTORY_INTEGRATION_TOKEN || req.headers.authorization !== `Bearer ${process.env.INVENTORY_INTEGRATION_TOKEN}`) {
     return res.status(401).json({ detail: 'unauthorized' });
   }
   const wanted = String(req.query.hostnames || '').split(/[\s,]+/).filter(Boolean);
@@ -156,10 +146,3 @@ Smoke test:
 curl -sS -H "Authorization: Bearer $INVENTORY_INTEGRATION_TOKEN" \
   "$INVENTORY_BASE_URL/api/integration/hosts?hostnames=node001&lifecycle=all" | jq .
 ```
-
-## Roadmap
-
-The upstream Inventory service (FastAPI + SQLite: physical and virtual host
-records, refresh from inventory sources, archive lifecycle) will be published
-separately. When it is, this document will link to it and describe its own
-deployment. Until then, treat this page as the complete integration contract.

@@ -5,8 +5,7 @@ Enterprise and Lenovo XClarity Administrator.
 Writes a normalized JSON snapshot consumed by the LSF-WebManage backend
 (``src/server/utils/hwStateStore.js``) and surfaced in the "HW State" tab.
 
-Design mirrors ``all_vendor_power_cpu_report.py``: stdlib only, self-signed TLS
-tolerated, one fleet-wide request per vendor, and per-vendor failures degrade to
+Design mirrors ``all_vendor_power_cpu_report.py``: stdlib only, verified TLS, one fleet-wide request per vendor, and per-vendor failures degrade to
 a recorded error rather than aborting the run.
 
 Environment:
@@ -35,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.cluster_hosts import (  # noqa: E402
     normalize_host,
     resolve_cluster_hosts,
-    unverified_ssl_context,
+    vendor_ssl_context,
 )
 
 
@@ -165,7 +164,7 @@ def collect_hpe_state(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("HPE_USER")
     password = require_env("HPE_PASS")
 
-    ctx = unverified_ssl_context()
+    ctx = vendor_ssl_context()
     login = request.Request(
         HPE_BASE + "/rest/login-sessions",
         data=json.dumps({"userName": user, "password": password}).encode(),
@@ -242,7 +241,7 @@ def collect_dell_state(target_host: str | None = None) -> list[dict[str, Any]]:
     user = require_env("DELL_USER")
     password = require_env("DELL_PASS")
 
-    ctx = unverified_ssl_context()
+    ctx = vendor_ssl_context()
     login = request.Request(
         DELL_BASE + "/api/SessionService/Sessions",
         data=json.dumps({"UserName": user, "Password": password, "SessionType": "API"}).encode(),
@@ -331,7 +330,7 @@ def collect_lenovo_state(target_host: str | None = None) -> list[dict[str, Any]]
     user = require_env("LXCA_USER")
     password = require_env("LXCA_PASS")
 
-    ctx = unverified_ssl_context()
+    ctx = vendor_ssl_context()
     jar = http.cookiejar.CookieJar()
     opener = request.build_opener(
         request.HTTPCookieProcessor(jar),
@@ -433,8 +432,7 @@ def is_physical_host(host: str, vendor_reported: set[str], assets: dict[str, dic
        it is physical by definition, and this keeps the check working even if
        Inventory is unavailable; or
     2. Inventory classifies it as ``Physical`` -- this preserves genuine gaps
-       such as the NVIDIA DGX nodes, which are real hardware that simply has no
-       HPE/Dell/Lenovo manager.
+       when physical machines have no supported manager.
 
     Anything else (``host_class`` of ``VM``, or no Inventory record at all) is
     excluded.
@@ -551,8 +549,7 @@ def main() -> int:
 
     if not assets:
         # Physical-vs-VM classification comes from Inventory. Without it only
-        # vendor-reported hosts survive, so genuinely unmanaged hardware (e.g.
-        # the DGX nodes) is temporarily missing rather than wrongly listed.
+        # vendor-reported hosts survive, so genuinely unmanaged hardware is temporarily missing rather than wrongly listed.
         print("WARNING Inventory unavailable: unmanaged-host detection is degraded this cycle")
 
     vendors: dict[str, Any] = {}

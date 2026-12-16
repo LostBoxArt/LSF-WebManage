@@ -1,33 +1,7 @@
 #!/usr/bin/env python3
-"""Shared cluster host-source helpers for LSF-WebManage vendor collector scripts.
-
-Responsibilities
-----------------
-* ``collect_manage_hosts`` -- the cluster membership answer, from LSF-WebManage's
-  ``/api/check-hosts`` (i.e. LSF). This is the authoritative "is it in the
-  cluster" source.
-* ``fetch_inventory_assets`` -- placement/asset enrichment (manufacturer, model,
-  serial, rack, room) from the Inventory service.
-
-Inventory notes
----------------
-``/api/inventory`` is a **session-protected UI endpoint**: it answers ``302`` to
-the login page for token clients. The machine-facing endpoint is
-``/api/integration/hosts``, which authenticates with a Bearer
-``INVENTORY_INTEGRATION_TOKEN`` (same credential the Node backend uses in
-``src/server/utils/inventoryClient.js``).
-
-That endpoint is lookup-only -- ``hostnames`` is required (it answers ``422``
-without it), so it cannot enumerate the fleet. We therefore take cluster
-membership from LSF and use Inventory purely for enrichment, querying in
-batches. Batches are capped at ``INVENTORY_BATCH_SIZE`` (default 150) because
-the server rejects request URLs beyond roughly 2 KB -- 200 hostnames succeed,
-400 return ``400 Bad Request``.
-
-This replaces the previous implementation which pointed at ``/api/inventory``
-with header/cookie env vars that were never set in production, producing a
-``WARNING Inventory host source unavailable: Expecting value: line 1 column 1``
-on every run and silently falling back.
+"""Resolve LSF membership through the local API and optional asset data
+through a separate Inventory lookup. Neither API should inherit a vendor
+appliance TLS exception.
 """
 
 from __future__ import annotations
@@ -76,8 +50,8 @@ def normalize_host(host: str) -> str:
     return base
 
 
-def unverified_ssl_context() -> ssl.SSLContext:
-    """The internal appliances use self-signed certificates."""
+def vendor_ssl_context() -> ssl.SSLContext:
+    """Verify vendor certificates unless explicitly disabled for staging."""
     if os.getenv("VENDOR_INSECURE_SKIP_TLS_VERIFY", "").lower() == "true":
         return ssl._create_unverified_context()
     return ssl.create_default_context()
@@ -136,7 +110,7 @@ def collect_manage_hosts(target_host: str | None = None) -> set[str]:
     if not MANAGE_BASE:
         raise RuntimeError("MANAGE_BASE is not configured")
 
-    ctx = unverified_ssl_context()
+    ctx = ssl.create_default_context()
     hosts_req = request.Request(
         MANAGE_BASE + "/api/check-hosts",
         headers={"x-client-type": "tui", "x-client-token": os.getenv("TUI_CLIENT_TOKEN", "")},
@@ -178,7 +152,7 @@ def fetch_inventory_assets(hosts: Iterable[str]) -> dict[str, dict[str, Any]]:
     headers = _inventory_headers()
     timeout = _inventory_timeout()
     batch_size = max(1, _int_env("INVENTORY_BATCH_SIZE", 150))
-    ctx = unverified_ssl_context()
+    ctx = ssl.create_default_context()
 
     assets: dict[str, dict[str, Any]] = {}
     failures = 0
@@ -234,12 +208,3 @@ def resolve_cluster_hosts(
         return set(), {}, "none"
 
     return hosts, fetch_inventory_assets(hosts), "manage"
-
-
-# Backwards compatibility for all_vendor_power_cpu_report.py, which previously
-# tried Inventory first and fell back to LSF-WebManage. Inventory cannot enumerate
-# the fleet, so this now resolves to the LSF host list.
-def collect_inventory_hosts(target_host: str | None = None) -> set[str]:
-    if target_host:
-        return {target_host}
-    return collect_manage_hosts()

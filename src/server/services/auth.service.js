@@ -2,7 +2,7 @@ import { localAdmin } from '../../config/localAuth.js';
 import config from '../config/server.config.js';
 import { executeShellCommand } from '../utils/shell.js';
 import { spawn } from 'child_process';
-import { quoteShellArg, validateUsername } from '../utils/commandSafety.js';
+import { validateUsername } from '../utils/commandSafety.js';
 
 export class AuthService {
   /**
@@ -30,14 +30,11 @@ export class AuthService {
       
       // Check if user is a member of the configured admin group
       const adminGroup = config.auth?.adminGroup || 'admins';
-      const groupCheck = `id -Gn ${safeUsername} | grep -qw ${quoteShellArg(adminGroup)}`;
-      try {
-        await executeShellCommand(groupCheck);
-      } catch (error) {
-        console.error('Group check failed:', error);
-        throw new Error(`Access denied: Must be a member of ${adminGroup} group`);
+      const groups = await executeShellCommand('id -Gn ' + safeUsername);
+      if (!groups.trim().split(/\s+/).includes(adminGroup)) {
+        return false;
       }
-      
+
       // su cannot be trusted as root (pam_rootok skips the password prompt)
       if (typeof process.geteuid === 'function' && process.geteuid() === 0) {
         console.error('Refusing system-account authentication while running as root; run the service as an unprivileged user.');

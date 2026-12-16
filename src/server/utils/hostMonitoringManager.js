@@ -916,7 +916,7 @@ export class HostMonitoringManager {
         expiredHosts.push(host);
 
         // Send timeout notification
-        this.sendCompletionNotification(session, 'timeout after 2 weeks');
+        this.sendCompletionNotification(session, 'monitoring timeout after ' + MONITORING_TIMEOUT + ' ms');
       }
     }
 

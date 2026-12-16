@@ -52,12 +52,19 @@ router.post('/execute', requireAuth, async (req, res) => {
   const commandOrPayload = req.body;
 
   try {
-    let userName = req.session.user.username;
+    const userName = req.tuiUser?.username || req.session.user.username;
 
     if (typeof commandOrPayload === 'object' && commandOrPayload.actionType) {
       if (!commandOrPayload.payload || typeof commandOrPayload.payload !== 'object'
         || !Array.isArray(commandOrPayload.payload.hosts)) {
         return res.status(400).json({ error: 'Invalid payload structure for structured command.' });
+      }
+
+      if (commandOrPayload.actionType === 'MONITOR_HOST_STRUCTURED') {
+        const { reboot, openAfterReboot } = commandOrPayload.payload;
+        if ([reboot, openAfterReboot].some(value => value !== undefined && typeof value !== 'boolean')) {
+          return res.status(400).json({ error: 'reboot and openAfterReboot must be JSON booleans' });
+        }
       }
 
       // Attribution comes from the authenticated identity; a TUI caller cannot
@@ -96,15 +103,6 @@ router.post('/execute', requireAuth, async (req, res) => {
         return res.status(400).json({ error: 'Unsupported command' });
       }
 
-      const isTUI = req.isTrustedTui === true;
-      if (isTUI && (commandString.includes('open_hosts') || commandString.includes('close_hosts') || commandString.includes('monitor_host'))) {
-        const commandParts = commandString.split('"');
-        if (commandParts.length >= 2) {
-          const extractedName = commandParts[1].trim();
-          if (extractedName) userName = extractedName;
-        }
-      }
-
       if (commandString.includes('manage_gpfs')) {
         const parts = commandString.replace('manage_gpfs', '').trim().split(' ');
         const gpfsAction = parts[0];
@@ -127,7 +125,7 @@ router.post('/execute', requireAuth, async (req, res) => {
     }
 
   } catch (error) {
-    const userForErrorLog = req.session.user ? req.session.user.username : 'UnknownUser';
+    const userForErrorLog = req.tuiUser?.username || req.session?.user?.username || 'UnknownUser';
     const payloadForErrorLog = JSON.stringify(req.body, null, 2); // Pretty print for logs
     logError(`[API /execute Error] User: ${userForErrorLog}, Payload: ${payloadForErrorLog}, Error: ${error.message}`, error.stack);
     return res.status(500).json({ error: 'Request failed' }); // Ensure response is sent
@@ -205,8 +203,8 @@ router.get('/power-usage', requirePowerUsageAccess, async (req, res) => {
 router.post('/power-usage/:hostname/refresh', requirePowerUsageAccess, async (req, res) => {
   try {
     const host = normalizePowerUsageHostname(req.params.hostname);
-    if (!host) {
-      return res.status(400).json({ error: 'Hostname is required' });
+    if (!/^[a-z0-9_][a-z0-9_-]*$/.test(host)) {
+      return res.status(400).json({ error: 'Invalid hostname' });
     }
 
     await refreshPowerUsageReport({
@@ -226,7 +224,10 @@ router.post('/power-usage/:hostname/refresh', requirePowerUsageAccess, async (re
     }
 
     const row = hosts.find((item) => item.hostname === host);
-    return res.json({ success: true, generated_at: generatedAt, source_file: sourceFile, refreshed: true, ...(row || {}) });
+    if (!row) {
+      return res.status(404).json({ error: 'Host missing from refreshed power report' });
+    }
+    return res.json({ success: true, generated_at: generatedAt, source_file: sourceFile, refreshed: true, ...row });
   } catch (error) {
     logError('[API /power-usage REFRESH] failed:', error);
     return res.status(500).json({ error: 'Request failed' });
@@ -456,7 +457,7 @@ router.post('/requeue-host-jobs', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Hostname is required' });
     }
 
-    const requestedBy = req.session?.user?.username || 'UnknownUser';
+    const requestedBy = req.tuiUser?.username || req.session?.user?.username || 'UnknownUser';
 
     // Fetch candidate jobs: RUN + SUSP (suspended) for all users, then filter by exec host.
     // We avoid querying ALL jobs without a state filter to keep this scalable.
@@ -525,7 +526,7 @@ router.post('/requeue-host-jobs', requireAuth, async (req, res) => {
       results
     });
   } catch (error) {
-    const requestedBy = req.session?.user?.username || 'UnknownUser';
+    const requestedBy = req.tuiUser?.username || req.session?.user?.username || 'UnknownUser';
     const hostname = req.body?.hostname;
     if (hostname) {
       await logAction(hostname, 'requeue_host_jobs', requestedBy, `ERROR - Requeue request failed: ${error.message || String(error)}`);

@@ -9,7 +9,7 @@ import { validateUsername } from './commandSafety.js';
 
 const execFileAsync = promisify(execFile);
 
-// Group names in this cluster's directory follow <lab><LAB_GROUP_SUFFIX>
+// The default group naming convention is <lab><LAB_GROUP_SUFFIX>
 const LAB_GROUP_SUFFIX = process.env.LAB_GROUP_SUFFIX || '-grp';
 const LAB_GROUP_PATTERN = new RegExp('^([^-]+)' + LAB_GROUP_SUFFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
 

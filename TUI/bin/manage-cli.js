@@ -59,7 +59,7 @@ if (!config) {
 // Check if running without arguments or with interactive flag
 const shouldRunInteractive = process.argv.length <= 2 || 
                             process.argv.includes('--interactive') || 
-                            process.argv.includes('-i') ||
+                            process.argv[2] === '-i' ||
                             process.argv.includes('interactive');
 
 // If no arguments or interactive mode requested, skip commander setup and go straight to interactive mode

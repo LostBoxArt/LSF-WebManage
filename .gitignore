@@ -64,3 +64,15 @@ dist/temp/
 # Python bytecode (scripts/)
 __pycache__/
 *.py[cod]
+
+# Local client credentials and service artifacts
+/TUI/config.json
+.lsf-webmanage.json
+*.sqlite*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+/cert/
+/output/

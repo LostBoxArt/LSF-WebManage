@@ -88,7 +88,7 @@ describe('powerUsageStore', () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
-  it('falls back to latest full report when host-specific report is missing', async () => {
+  it('never reports a cached fleet reading as a fresh host measurement', async () => {
     const dir = await makeTempDir();
 
     await fs.writeFile(
@@ -98,8 +98,10 @@ describe('powerUsageStore', () => {
     );
 
     const result = await getLatestPowerUsage({ reportDir: dir, host: 'node007' });
-    expect(result.generatedAt).toBe('20260219_101800');
-    expect(result.hosts).toEqual([{ hostname: 'node007', power_w: 2888 }]);
+    expect(result.sourceFile).toBeNull();
+    expect(result.hosts).toEqual([]);
+    const cached = await getLatestPowerUsage({ reportDir: dir });
+    expect(cached.hosts).toEqual([{ hostname: 'node007', power_w: 2888 }]);
 
     await fs.rm(dir, { recursive: true, force: true });
   });

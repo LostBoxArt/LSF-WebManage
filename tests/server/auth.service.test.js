@@ -37,7 +37,7 @@ describe('AuthService', () => {
   it('verifyLdap performs user and group checks then secure auth', async () => {
     executeShellCommand
       .mockResolvedValueOnce('passwd entry')
-      .mockResolvedValueOnce('');
+      .mockResolvedValueOnce('users admins staff\n');
 
     const service = new AuthService();
     const secureAuthSpy = vi.spyOn(service, 'authenticateSecurely').mockResolvedValue(true);
@@ -46,8 +46,16 @@ describe('AuthService', () => {
 
     expect(result).toBe(true);
     expect(executeShellCommand).toHaveBeenNthCalledWith(1, 'getent passwd alice');
-    expect(executeShellCommand).toHaveBeenNthCalledWith(2, "id -Gn alice | grep -qw 'admins'");
+    expect(executeShellCommand).toHaveBeenNthCalledWith(2, 'id -Gn alice');
     expect(secureAuthSpy).toHaveBeenCalledWith('alice', 'pw');
+  });
+
+  it('requires an exact group name even with hyphenated site groups', async () => {
+    executeShellCommand.mockResolvedValueOnce('passwd entry').mockResolvedValueOnce('users lab-admins');
+    const service = new AuthService();
+    const authenticate = vi.spyOn(service, 'authenticateSecurely').mockResolvedValue(true);
+    expect(await service.verifyLdap('alice', 'pw')).toBe(false);
+    expect(authenticate).not.toHaveBeenCalled();
   });
 
   it('verifyLdap returns false when group check fails', async () => {

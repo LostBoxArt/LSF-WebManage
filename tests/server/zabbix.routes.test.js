@@ -150,6 +150,13 @@ describe('zabbix routes', () => {
     expect(response.body.message).toContain('host');
   });
 
+  it.each(['reboot', 'reopen'])('rejects a string %s flag before starting maintenance', async (field) => {
+    const { app, startMonitoringMock } = await buildZabbixApp({ requireHostSelf: false });
+    await request(app).post('/api/zabbix/monitor')
+      .send({ host: 'node001', reason: 'alert', [field]: 'false' }).expect(400);
+    expect(startMonitoringMock).not.toHaveBeenCalled();
+  });
+
   it('rejects monitor requests without reason', async () => {
     const { app } = await buildZabbixApp();
     const response = await request(app)

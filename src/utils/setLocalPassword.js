@@ -48,13 +48,17 @@ const readPassword = async () => {
 };
 
 const password = await readPassword();
+if (!password.trim() || Buffer.byteLength(password) > 72) {
+  console.error('Choose a nonempty password of at most 72 bytes for bcrypt.');
+  process.exit(1);
+}
 
 const hash = await bcrypt.hash(password, 10);
 const line = `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=${hash}`;
 const current = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
 const sep = current && !current.endsWith('\n') ? '\n' : '';
 const updated = /^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m.test(current)
-  ? current.replace(/^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m, line)
+  ? current.replace(/^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m, () => line)
   : `${current}${sep}${line}\n`;
 
 fs.writeFileSync(envPath, updated, { mode: 0o600 });

@@ -417,6 +417,15 @@ describe('commands routes', () => {
     expect(checkGpuStatusMock).toHaveBeenCalledOnce();
   });
 
+  it('rejects a string reboot flag without dispatching a host change', async () => {
+    const { app, executeCommandMock } = await buildCommandsApp();
+    await request(app).post('/api/execute').send({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['node001'], reason: 'inspect', reboot: 'false' }
+    }).expect(400);
+    expect(executeCommandMock).not.toHaveBeenCalled();
+  });
+
   it('returns latest power usage list from /power-usage', async () => {
     const { app, getLatestPowerUsageMock } = await buildCommandsApp();
     const response = await request(app).get('/api/power-usage');

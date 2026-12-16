@@ -23,6 +23,15 @@ describe('createReportScheduler', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  it('starts the power scheduler with only the schedule switch', () => {
+    vi.useFakeTimers();
+    const refresh = vi.fn();
+    const scheduler = createReportScheduler('Power', refresh);
+    scheduler.start({ scheduleEnabled: true, scheduleIntervalMs: 900000 });
+    expect(refresh).toHaveBeenCalledOnce();
+    scheduler.stop();
+  });
+
   it('does nothing when disabled', () => {
     const refresh = vi.fn();
     const scheduler = createReportScheduler('Test', refresh);
