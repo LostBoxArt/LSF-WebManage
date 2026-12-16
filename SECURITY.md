@@ -17,7 +17,7 @@ Please include the affected version or commit, a description of the issue, and r
 A few settings materially affect the security of a deployment:
 
 - `SESSION_SECRET` — required; the server refuses to start without at least 32 random characters.
-- `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH` — a bcrypt hash, never a plaintext password. Rotate it when access changes.
+- `LOCAL_ADMIN_PASSWORD_HASH` — a bcrypt hash, never a plaintext password. Rotate it when access changes.
 - `ADMIN_GROUP` — exact group membership is required for system-account login. Keep it narrow.
 - `ZABBIX_API_KEY` — authorizes monitoring, status, health and power requests, including host changes. Treat it as a credential.
 - `GRAFANA_INSECURE_SKIP_TLS_VERIFY` — intended for staging only. Do not enable it against production Grafana.

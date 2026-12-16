@@ -126,7 +126,7 @@ See [single-vendor and read-only setups](FEATURES.md). Only managers with comple
 | `HW_STATE_SCHEDULE_ENABLED` | `false` | Background polling |
 | `HW_STATE_SCHEDULE_INTERVAL_MS` | `900000` | Poll cadence (15 min) |
 
-Set `HW_STATE_ENABLED=true` for API access and `HW_STATE_SCHEDULE_ENABLED=true` for automatic collection. The [sample environment](../.env.example) uses `/var/lib/lsf-webmanage/hw-state`. Set `MANAGE_BASE` and the privileged `TUI_CLIENT_TOKEN` for fleet queries. Supply HTTPS manager origins and read-only vendor credentials as described in [power collection](POWER.md). Keep secrets outside the checkout. Hardware collection authenticates to the appliances and reads inventory and health. Rotate credentials in the service environment, restart and verify a fresh snapshot.
+Set `HW_STATE_ENABLED=true` for API access and `HW_STATE_SCHEDULE_ENABLED=true` for automatic collection. The default is `./data/hw-state`; the [service example](INSTALLATION.md#prepare-the-checkout) uses `/var/lib/lsf-webmanage/hw-state`. Set `LSF_WEBMANAGE_URL` and the privileged `TUI_CLIENT_TOKEN` for fleet queries. Supply HTTPS manager origins and read-only vendor credentials as described in [power collection](POWER.md). Keep secrets outside the checkout. Hardware collection authenticates to the appliances and reads inventory and health. Rotate credentials in the service environment, restart and verify a fresh snapshot.
 
 ## Operations
 

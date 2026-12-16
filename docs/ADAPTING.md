@@ -1,6 +1,6 @@
 # Adapting LSF-WebManage to your site
 
-Use the [environment template](../.env.example) and [installation guide](INSTALLATION.md). Defaults below describe an unset variable. The template and the [installation guide](INSTALLATION.md) use different example paths. Restart the backend after environment changes. Rebuild for frontend settings.
+Use the [environment template](../.env.example) and [installation guide](INSTALLATION.md). Defaults below describe an unset variable and match the [environment template](../.env.example). The [installation guide](INSTALLATION.md) moves state to `/var/lib` and logs to `/var/log`. Restart the backend after environment changes. Rebuild for frontend settings.
 
 ## 1. Identity, access and host naming
 
@@ -8,7 +8,7 @@ Use the [environment template](../.env.example) and [installation guide](INSTALL
 | --- | --- | --- | --- |
 | DNS suffix appended to short hostnames | none (suffix left untouched) | `CLUSTER_HOST_DOMAIN` | Leave empty if your LSF hosts are already resolvable by short name. |
 | Group allowed to sign in | `admins` | `ADMIN_GROUP` | The login check is `id -Gn <user>` membership; use your own admin group. Any user whose primary or supplementary group matches is allowed. |
-| Local fallback admin | none | `WEB_MANAGE_LOCAL_ADMIN_USERNAME`, `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH` | Run `npm run setup-admin` to write the hash to `.env`. Without these, only directory (`getent`/`su`) logins work. |
+| Local fallback admin | none | `LOCAL_ADMIN_USERNAME`, `LOCAL_ADMIN_PASSWORD_HASH` | Run `npm run setup-admin` to write the hash to `.env`. Without these, only directory (`getent`/`su`) logins work. |
 | Session signing key | none — server refuses to start | `SESSION_SECRET` | `openssl rand -hex 32`. |
 | BMC/iLO hostname suffix for hardware links | `-ilo` | `BMC_HOST_SUFFIX` (server, collectors), `VITE_BMC_HOST_SUFFIX` (UI, build time) | Set to `-bmc`, empty, or whatever your BMCs use. The collectors and the UI must agree. |
 | Lab (research group or project) naming for job attribution | `<lab>-grp` | `LAB_GROUP_SUFFIX` | The parser is `^([^-]+)<suffix>$` on the user's primary group; the capture is the lab name. Groups that do not match are simply not attributed. If your labs cannot be derived this way, job usage still reports per user. |
@@ -19,7 +19,7 @@ Use the [environment template](../.env.example) and [installation guide](INSTALL
 | --- | --- | --- | --- |
 | Log directory | `<repo>/data/logs` | `LOG_DIR` | Any writable path. The deployment example sets `/var/log/lsf-webmanage`. |
 | Data directory (state, reports, caches) | `<repo>/data` | `DATA_DIR` | Move to local disk; do not put it on a clustered filesystem. |
-| Session database | `<repo>/data/sessions.sqlite` | `SESSION_DB_DIR`, `SESSION_DB_NAME` | Must be local disk. |
+| Session database | `$DATA_DIR/sessions.sqlite` | `SESSION_DB_DIR`, `SESSION_DB_NAME` | Must be local disk. |
 | Files created by the service are chowned | none (skipped) | `FILE_OWNER`, `FILE_GROUP` | Leave both empty for service ownership. Supply only names the service may assign. |
 | GPFS binaries | `/usr/lpp/mmfs/bin` | `GPFS_BIN_DIR` | Only used for GPFS health/start actions. |
 

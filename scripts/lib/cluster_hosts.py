@@ -16,7 +16,8 @@ from urllib import parse, request
 BMC_SUFFIX = os.environ.get("BMC_HOST_SUFFIX", "-ilo")
 
 
-MANAGE_BASE = os.getenv("MANAGE_BASE", "").rstrip("/")
+# MANAGE_BASE is the pre-0.0.7-alpha.4 name
+MANAGE_BASE = (os.getenv("LSF_WEBMANAGE_URL") or os.getenv("MANAGE_BASE", "")).rstrip("/")
 INVENTORY_BASE = (
     os.getenv("INVENTORY_BASE")
     or os.getenv("INVENTORY_BASE_URL")
@@ -108,7 +109,7 @@ def collect_manage_hosts(target_host: str | None = None) -> set[str]:
         return {target_host}
 
     if not MANAGE_BASE:
-        raise RuntimeError("MANAGE_BASE is not configured")
+        raise RuntimeError("LSF_WEBMANAGE_URL is not configured")
 
     ctx = ssl.create_default_context()
     hosts_req = request.Request(

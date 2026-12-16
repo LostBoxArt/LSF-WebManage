@@ -14,7 +14,7 @@ Environment:
     LXCA_BASE / LXCA_USER / LXCA_PASS              (required for Lenovo)
     INVENTORY_BASE / INVENTORY_BASE_URL            (asset enrichment)
     INVENTORY_INTEGRATION_TOKEN
-    MANAGE_BASE                                    (cluster host list)
+    LSF_WEBMANAGE_URL                              (cluster host list)
 """
 
 from __future__ import annotations

@@ -27,7 +27,7 @@ The default endpoint is `http://localhost:3001/api/execute`. For remote access, 
 }
 ```
 
-For a private CA, add `certificatePath` pointing at its PEM file. Use the final endpoint without redirects. The client loads `~/.lsf-webmanage.json` and then overlays the first file found among `--config`, `$WEB_MANAGE_CONFIG`, `/etc/lsf-webmanage/config.json` and `TUI/config.json`. An environment token overrides `clientToken` in a file. Never commit client configuration.
+For a private CA, add `certificatePath` pointing at its PEM file. Use the final endpoint without redirects. The client loads `~/.lsf-webmanage.json` and then overlays the first file found among `--config`, `$LSF_WEBMANAGE_CONFIG`, `/etc/lsf-webmanage/config.json` and `TUI/config.json`. An environment token overrides `clientToken` in a file. Never commit client configuration.
 
 ## Read-only commands
 

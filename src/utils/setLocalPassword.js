@@ -54,13 +54,17 @@ if (!password.trim() || Buffer.byteLength(password) > 72) {
 }
 
 const hash = await bcrypt.hash(password, 10);
-const line = `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=${hash}`;
+const line = `LOCAL_ADMIN_PASSWORD_HASH=${hash}`;
 const current = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
-const sep = current && !current.endsWith('\n') ? '\n' : '';
-const updated = /^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m.test(current)
-  ? current.replace(/^WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH=.*$/m, () => line)
-  : `${current}${sep}${line}\n`;
+// Replace the current or pre-alpha.4 name in place so only one hash remains.
+const hashLine = /^(WEB_MANAGE_)?LOCAL_ADMIN_PASSWORD_HASH=.*$/;
+const lines = current ? current.replace(/\n$/, '').split('\n') : [];
+const index = lines.findIndex((entry) => hashLine.test(entry));
+const kept = lines.filter((entry, i) => i === index || !hashLine.test(entry));
+const updated = index === -1
+  ? [...kept, line].join('\n') + '\n'
+  : kept.map((entry) => (hashLine.test(entry) ? line : entry)).join('\n') + '\n';
 
 fs.writeFileSync(envPath, updated, { mode: 0o600 });
 fs.chmodSync(envPath, 0o600);
-console.log(`Wrote WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH to ${envPath}. Restart the service to apply.`);
+console.log(`Wrote LOCAL_ADMIN_PASSWORD_HASH to ${envPath}. Restart the service to apply.`);

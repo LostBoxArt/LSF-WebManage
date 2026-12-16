@@ -20,7 +20,7 @@ const scriptDir = path.dirname(require.resolve('../package.json'));
 
 // Try to load config from locations that actually exist
 const configLocations = [
-  process.env.WEB_MANAGE_CONFIG,
+  process.env.LSF_WEBMANAGE_CONFIG || process.env.WEB_MANAGE_CONFIG,
   '/etc/lsf-webmanage/config.json',
   path.join(scriptDir, 'config.json'),
   path.join(os.homedir(), '.lsf-webmanage.json')

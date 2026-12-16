@@ -30,9 +30,10 @@ function parseExtraLocalAdminUsers(rawValue) {
 
 // Local admin credentials come from the environment. Without both values no
 // local admin exists and only LDAP/AD group auth is available.
+// WEB_MANAGE_* names are accepted from installs before 0.0.7-alpha.4.
 export const localAdmin = {
-  username: process.env.WEB_MANAGE_LOCAL_ADMIN_USERNAME || '',
-  passwordHash: process.env.WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH || '',
+  username: process.env.LOCAL_ADMIN_USERNAME || process.env.WEB_MANAGE_LOCAL_ADMIN_USERNAME || '',
+  passwordHash: process.env.LOCAL_ADMIN_PASSWORD_HASH || process.env.WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH || '',
   extraUsers: parseExtraLocalAdminUsers(process.env.LOCAL_ADMIN_EXTRA_USERS),
 
   getPasswordHashes() {

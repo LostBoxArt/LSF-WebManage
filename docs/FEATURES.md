@@ -24,13 +24,13 @@ Edit existing entries in the protected server `.env`, restart the backend and re
 
 ## Hardware health with one vendor
 
-For a Dell-only fleet, set the following entries. Replace the example origin, supply `DELL_USER` and `DELL_PASS` through the protected service environment and give the service account a writable snapshot directory. Set a random `TUI_CLIENT_TOKEN` of at least 32 characters for the local fleet lookup. It grants administrator access. Keep `MANAGE_BASE` on trusted loopback or HTTPS.
+For a Dell-only fleet, set the following entries. Replace the example origin, supply `DELL_USER` and `DELL_PASS` through the protected service environment and give the service account a writable snapshot directory. Set a random `TUI_CLIENT_TOKEN` of at least 32 characters for the local fleet lookup. It grants administrator access. Keep `LSF_WEBMANAGE_URL` on trusted loopback or HTTPS.
 
 ```dotenv
 HW_STATE_ENABLED=true
 HW_STATE_SCHEDULE_ENABLED=true
 HW_STATE_REPORT_DIR=./data/hw-state
-MANAGE_BASE=http://127.0.0.1:3001
+LSF_WEBMANAGE_URL=http://127.0.0.1:3001
 DELL_BASE=https://ome.example.org
 INVENTORY_ENABLED=false
 POWER_REPORT_ENABLED=false
@@ -51,3 +51,7 @@ A custom generator path enables local refresh for that report even without vendo
 ## Upgrading from 0.0.7-alpha.2
 
 Review existing `.env` files before switching to this revision. Explicitly enable `GPFS_ENABLED`, `GPU_ENABLED` and `POWER_REPORT_ENABLED` for the operations you use. A power schedule alone no longer enables collection. Set `INVENTORY_ENABLED=true` if you want asset enrichment. Verify the Tower setting and alert payloads before enabling Zabbix maintenance. Check active reboot sessions before disabling Tower.
+
+## Upgrading from 0.0.7-alpha.3
+
+Old variable names keep working, but prefer the new ones in `.env`: `LOCAL_ADMIN_USERNAME`, `LOCAL_ADMIN_PASSWORD_HASH`, `LSF_WEBMANAGE_URL` (was `MANAGE_BASE`) and, for the terminal client, `LSF_WEBMANAGE_CONFIG`. For reboot through AWX or classic Tower, set `TOWER_API_PREFIX=/api/v2`.
