@@ -248,7 +248,7 @@ These meanings must stay consistent across:
 
 ## Operations Console Primitives
 
-The redesigned authenticated shell is built on reusable primitives defined in `src/index.css`.
+The authenticated shell is built on reusable primitives defined in `src/index.css`.
 
 Primary primitives:
 - `.ops-shell`
@@ -278,7 +278,7 @@ When changing authenticated styles, verify:
 - selected state is visible without becoming visually loud
 - empty states do not look like broken screens
 - long-running actions display progress clearly
-- legacy embedded components, especially `Reports`, do not clash with the shell visually
+- embedded panels such as `Reports` do not clash with the shell visually
 
 ## Animations
 

@@ -12,10 +12,10 @@ Edit existing entries in the protected server `.env`, restart the backend and re
 
 | To use | Set | What to configure |
 | --- | --- | --- |
-| Asset details on hosts | `INVENTORY_ENABLED=true` | [Inventory URL and read-only token](INVENTORY.md). Works without hardware reports. |
+| Asset details on hosts | `INVENTORY_ENABLED=true` | [Inventory URL and read-only token](INVENTORY.md), both required. Works without hardware reports. |
 | Hardware health | `HW_STATE_ENABLED=true` | [Hardware snapshots](HW-STATE.md), generated locally or supplied as files. |
-| Power API | `POWER_REPORT_ENABLED=true` | [Power CSV files](POWER-USAGE-API-IMPLEMENTATION.md). Independent of HW State. |
-| Storage tab and commands | `GPFS_ENABLED=true` | [Spectrum Scale utilities and sudo](BASH-INTEGRATION.md). Overview queries health when enabled. |
+| Power API | `POWER_REPORT_ENABLED=true` | [Power CSV files](POWER.md). Independent of HW State. |
+| GPFS tab and commands | `GPFS_ENABLED=true` | [Spectrum Scale utilities and sudo](BASH-INTEGRATION.md). Overview queries health when enabled. |
 | Live GPU status | `GPU_ENABLED=true` | [GPU query](LSF-INTEGRATION.md) via SSH and `nvidia-smi`. Only queried on demand. |
 | Automatic reboot after drain | `TOWER_ENABLED=true` | [Tower workflow and callbacks](MONITORING.md#tower-workflow). Drain-only monitoring remains available without Tower. |
 | Infrastructure signals | `GRAFANA_INFRA_ENABLED=true` | [Grafana credentials and mappings](ADAPTING.md). This dashboard can display storage metrics without granting GPFS command access. |
@@ -44,7 +44,7 @@ For power alone, enable `POWER_REPORT_ENABLED` and `POWER_REPORT_SCHEDULE_ENABLE
 
 ## Read files without appliance access
 
-Enable the desired report, set its report directory and leave the schedule off. Leave all vendor base URLs blank and keep the bundled generator path. Supply correctly named [hardware JSON](HW-STATE.md) or [power CSV](POWER-USAGE-API-IMPLEMENTATION.md) files from a trusted producer. Publish complete files by atomic rename. The server reads the cache, hides hardware refresh and rejects refresh requests with HTTP 503. No local Python collector runs.
+Enable the desired report, set its report directory and leave the schedule off. Leave all vendor base URLs blank and keep the bundled generator path. Supply correctly named [hardware JSON](HW-STATE.md) or [power CSV](POWER.md) files from a trusted producer. Publish complete files by atomic rename. The server reads the cache, hides hardware refresh and rejects refresh requests with HTTP 503. No local Python collector runs.
 
 A custom generator path enables local refresh for that report even without vendor credentials. Review its network access and input requirements before enabling a schedule. Running scripts directly bypasses the server switches.
 

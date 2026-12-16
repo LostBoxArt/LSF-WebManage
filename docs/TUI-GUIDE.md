@@ -14,7 +14,7 @@ manage --version
 
 The installer links the current checkout at `~/.local/bin/manage`. Pass a bin directory as the sole argument for a different location. It refuses to replace an existing command. Keep the checkout in place. Remove only the symlink to uninstall. Running `node TUI/bin/manage-cli.js` directly is equivalent.
 
-Set a random `TUI_CLIENT_TOKEN` of at least 32 characters on the server and restart it. Inject the same value into the client environment. The shared token grants local administrator access including key management. Requests are attributed to `tui`. The `--user` prompt does not verify a personal identity. Use individual browser accounts when identity matters.
+Set a random `TUI_CLIENT_TOKEN` of at least 32 characters on the server and restart it. On the client, `export TUI_CLIENT_TOKEN=<value>` or set `clientToken` in a 0600 config file. The shared token grants local administrator access including key management. Requests are attributed to `tui`. The `--user` prompt does not verify a personal identity. Use individual browser accounts when identity matters.
 
 The default endpoint is `http://localhost:3001/api/execute`. For remote access, store a file such as `~/.lsf-webmanage.json` with mode 0600:
 
@@ -27,7 +27,7 @@ The default endpoint is `http://localhost:3001/api/execute`. For remote access, 
 }
 ```
 
-For a private CA, add `certificatePath` pointing at its PEM file. Use the final endpoint without redirects. Supply `--config path` explicitly if the host also has `WEB_MANAGE_CONFIG`, `/etc/lsf-webmanage/config.json` or `TUI/config.json`. An environment token overrides `clientToken` in a file. Never commit client configuration.
+For a private CA, add `certificatePath` pointing at its PEM file. Use the final endpoint without redirects. The client loads `~/.lsf-webmanage.json` and then overlays the first file found among `--config`, `$WEB_MANAGE_CONFIG`, `/etc/lsf-webmanage/config.json` and `TUI/config.json`. An environment token overrides `clientToken` in a file. Never commit client configuration.
 
 ## Read-only commands
 
@@ -48,7 +48,7 @@ manage reports weekly 2026-W03
 manage reports monthly 2026-01
 ```
 
-Run `manage` or `manage interactive` for guided prompts. For scripts, inspect `manage <command> --help` and use `--format json` where supported. Some commands print progress and human-readable summaries alongside results. For machine parsing use the [HTTP API](API-REFERENCE.md). Inspect individual outcomes even after a successful request.
+Run `manage` or `manage interactive` for guided prompts. For scripts, inspect `manage <command> --help` and pass `--format json` after the command name where supported, for example `manage list-closed --format json`. Some commands print progress and human-readable summaries alongside results. For machine parsing use the [HTTP API](API-REFERENCE.md). Inspect individual outcomes even after a successful request.
 
 ## Changes during maintenance
 

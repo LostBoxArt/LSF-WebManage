@@ -39,7 +39,7 @@ curl -sS http://127.0.0.1:3001/api/health/ready
 | Unknown group | Compare the user's primary group with `LAB_GROUP_SUFFIX`. Refresh the lab cache after directory changes. |
 | Grafana shows no values | Check URL, organization, datasource visibility, Zabbix host filter, groups and item names. Inspect the summary's errors and timestamp. |
 | Missing hardware | Inspect vendor errors, collection time, normalized names and Inventory classification. Check `MANAGE_BASE` and the TUI credential. |
-| Missing power | Distinguish absent report, absent row and null watts. Review the [collector contract](POWER-USAGE-API-IMPLEMENTATION.md). |
+| Missing power | Distinguish absent report, absent row and null watts. Review the [collector contract](POWER.md). |
 | Missing notifications | Verify actual recipient routing, relay auth and TLS, then [delivery history](NOTIFICATIONS.md). |
 | Live logs lag | Check proxy buffering, read timeout and log file existence. Reconnect after rotation. |
 | High load | Check for multiple backend processes, frequent refreshes, slow SSH and overlapping external collectors. Compare request timings with snapshot timestamps. |

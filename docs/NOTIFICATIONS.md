@@ -25,11 +25,11 @@ SMTP_FROM=cluster@example.org
 SMTP_TO=operators@example.org
 ```
 
-For authenticated delivery also supply `SMTP_USER` and `SMTP_PASS` privately. `SMTP_SECURE=true` requests TLS on connect. For a relay using STARTTLS, choose its submission port and set `SMTP_SECURE=false`. Trust the relay CA and keep certificate verification enabled. Use comma-separated recipients. Enable email only after configuring a recipient.
+For authenticated delivery also supply `SMTP_USER` and `SMTP_PASS` privately. `SMTP_SECURE=true` requests TLS on connect. For a relay using STARTTLS, choose its submission port and set `SMTP_SECURE=false`. Trust the relay CA and keep certificate verification enabled. Use comma-separated recipients. The server refuses to start when email is enabled without `SMTP_TO`.
 
 ## Webhooks and custom policy
 
-`WEBHOOK_ENABLED=true` and a comma-separated `WEBHOOK_URLS` configure the transport. The default notification types still select email. To deliver a webhook, add `NOTIFICATION_CHANNELS.WEBHOOK` to the intended type and any matching action override in [notificationConfig.js](../src/server/utils/notificationConfig.js). The [adapter](../src/server/utils/notificationService.js) maps actions, status changes and alerts. Review the [payload](../src/server/utils/webhookNotifier.js) before enabling an external receiver. Hostnames, users, timestamps and reasons may be sensitive. Use a controlled HTTPS endpoint. Check receiver logs for duplicates if delivery was retried.
+`WEBHOOK_ENABLED=true` and a comma-separated `WEBHOOK_URLS` configure the transport. The server refuses to start when webhooks are enabled without a URL. The default notification types still select email. To deliver a webhook, add `NOTIFICATION_CHANNELS.WEBHOOK` to the intended type and any matching action override in [notificationConfig.js](../src/server/utils/notificationConfig.js). The [adapter](../src/server/utils/notificationService.js) maps actions, status changes and alerts. Review the [payload](../src/server/utils/webhookNotifier.js) before enabling an external receiver. Hostnames, users, timestamps and reasons may be sensitive. Use a controlled HTTPS endpoint. Check receiver logs for duplicates if delivery was retried.
 
 ## Validate and troubleshoot
 

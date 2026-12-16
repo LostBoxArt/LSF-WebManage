@@ -2,7 +2,7 @@
 
 Use a staging installation. The monitoring endpoint closes hosts and can reboot them. The supplied test script sends only GET requests.
 
-1. Set `ZABBIX_ENABLED=true`. Leave `ZABBIX_REQUIRE_HOST_SELF=true` for requests originating on each node. For a central Zabbix server, review the [source policy](zabbix-integration.md#choose-the-source-policy) first.
+1. Set `ZABBIX_ENABLED=true`. Leave `ZABBIX_REQUIRE_HOST_SELF=true` for requests originating on each node. For a central Zabbix server, review the [source policy](ZABBIX.md#choose-the-source-policy) first.
 2. Restart the backend. Sign in as a local administrator using the [cookie example](API-REFERENCE.md#login-and-probes). In a private Bash session with jq and shell tracing disabled, create a credential:
 
 ```bash
@@ -16,7 +16,7 @@ bash scripts/test-zabbix-api.sh
 ```
 
 3. Expect health 200, invalid key 403, missing key 401 and status 200. A status response for an unmonitored name is valid. No host has been changed.
-4. Transfer the key through your secret manager. Follow the [administrator handoff](ZABBIX-HANDOFF.md) for a controlled test. Each recipient should have a separate stored key.
+4. Transfer the key through your secret manager. Follow the [webhook setup](ZABBIX-WEBHOOK.md) for a controlled test. Each recipient should have a separate stored key.
 5. To remove this test key, use the same administrator session:
 
 ```bash
@@ -25,4 +25,4 @@ unset API_KEY key_id
 curl -fsS -b "$jar" -X POST "$base/api/auth/logout"
 ```
 
-For rotation, issue and verify the replacement before revoking the old key. See [integration reference](zabbix-integration.md).
+For rotation, issue and verify the replacement before revoking the old key. See [integration reference](ZABBIX.md).

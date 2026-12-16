@@ -461,6 +461,18 @@ describe('commands routes', () => {
     expect(checkGpuStatusMock).toHaveBeenCalledOnce();
   });
 
+  it('rejects empty hosts or a blank reason as invalid input', async () => {
+    const { app, executeCommandMock } = await buildCommandsApp();
+    for (const [actionType, payload] of [
+      ['OPEN_HOSTS_STRUCTURED', { hosts: [] }],
+      ['CLOSE_HOSTS_STRUCTURED', { hosts: ['node001'] }],
+      ['MONITOR_HOST_STRUCTURED', { hosts: ['node001'], reason: '  ' }]
+    ]) {
+      await request(app).post('/api/execute').send({ actionType, payload }).expect(400);
+    }
+    expect(executeCommandMock).not.toHaveBeenCalled();
+  });
+
   it('rejects a string reboot flag without dispatching a host change', async () => {
     const { app, executeCommandMock } = await buildCommandsApp();
     await request(app).post('/api/execute').send({

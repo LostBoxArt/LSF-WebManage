@@ -8,8 +8,7 @@ LSF-WebManage is alpha software. Only the latest commit on `main` receives secur
 
 Do not open a public issue for a security problem.
 
-- Preferred: use GitHub's private vulnerability reporting — **Security → Report a vulnerability** on https://github.com/LostBoxArt/LSF-WebManage
-- Alternative: email the maintainers at the address listed on the repository profile.
+Use GitHub's private vulnerability reporting: **Security → Report a vulnerability** on https://github.com/LostBoxArt/LSF-WebManage
 
 Please include the affected version or commit, a description of the issue, and reproduction steps. You will get an acknowledgement, and a fix or mitigation plan once the report has been assessed.
 
@@ -29,7 +28,6 @@ The application executes LSF and system commands on behalf of authenticated user
 ## Scope
 
 Reports about the hosting environment, clusters you operate, or third-party services (LSF, Spectrum Scale, Tower, Zabbix, Grafana) are out of scope unless LSF-WebManage itself contributes to the issue.
-
 
 ## Deployment expectations (alpha)
 

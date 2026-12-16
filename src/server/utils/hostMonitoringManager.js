@@ -510,7 +510,7 @@ export class HostMonitoringManager {
       ? session.host
       : `${session.host}.${hostDomain}`;
 
-    const towerUrl = `${config.tower.baseUrl}/api/controller/v2/workflow_job_templates/${config.tower.workflowTemplateId}/launch/`;
+    const towerUrl = `${config.tower.baseUrl}${config.tower.apiPrefix}/workflow_job_templates/${config.tower.workflowTemplateId}/launch/`;
 
     const payload = {
       extra_vars: {
@@ -592,7 +592,7 @@ export class HostMonitoringManager {
       throw new Error('Tower Automation is not enabled');
     }
 
-    const towerUrl = `${config.tower.baseUrl}/api/controller/v2/workflow_jobs/${workflowJobId}/`;
+    const towerUrl = `${config.tower.baseUrl}${config.tower.apiPrefix}/workflow_jobs/${workflowJobId}/`;
 
     const options = {
       method: 'GET',

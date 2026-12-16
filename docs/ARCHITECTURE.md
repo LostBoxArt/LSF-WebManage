@@ -58,4 +58,4 @@ The maintenance manager checks `RUN`, persists transitions and reconciles Tower 
 
 ## Extension points
 
-When adding an action, define its input and authorization in a route, implement typed or validated service arguments, preserve per-target outcomes and test denied requests and partial failures. Add the web review step and CLI mapping where applicable. Update the [HTTP reference](API-REFERENCE.md), [configuration template](../.env.example) and [release review](OPERATIONS-CONSOLE-RELEASE-REVIEW.md).
+When adding an action, define its input and authorization in a route, implement typed or validated service arguments, preserve per-target outcomes and test denied requests and partial failures. Add the web review step and CLI mapping where applicable. Update the [HTTP reference](API-REFERENCE.md), [configuration template](../.env.example) and [staging checklist](STAGING-CHECKLIST.md).

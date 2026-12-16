@@ -35,7 +35,7 @@ With `GPFS_ENABLED=true`, use **GPFS** to refresh cluster health, select a degra
 
 Choose user or host reports, then weekly or monthly. Check the capture status, last sample and period. Weekly identifiers use the ISO week-year. A new deployment needs samples before meaningful aggregation. **Update Reports** requests current aggregates. Inspect the summary and top consumers, then download the appropriate CSV scope. Keep exports private because they contain user and host details.
 
-See [report calculations and examples](REPORTS.md) before comparing totals. Usage is sampled every 15 minutes. Short jobs can fall between samples and long jobs may appear in multiple samples. Use scheduler accounting for billing. Lab attribution comes from the primary group and [configured suffix](ADAPTING.md). Power data has a [separate collection schedule](POWER-USAGE-API-IMPLEMENTATION.md).
+See [report calculations and examples](REPORTS.md) before comparing totals. Usage is sampled every 15 minutes. Short jobs can fall between samples and long jobs may appear in multiple samples. Use scheduler accounting for billing. Lab attribution comes from the primary group and [configured suffix](ADAPTING.md). Power data has a [separate collection schedule](POWER.md).
 
 ## End a shift
 

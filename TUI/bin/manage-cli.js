@@ -79,9 +79,10 @@ if (shouldRunInteractive) {
     .name('manage')
     .description('HPC infrastructure management command-line interface')
     .version(version, '-v, --version', 'Display CLI version')
+    // Subcommand options such as -f/--format and -i/--interval must not be captured by global flags
+    .enablePositionalOptions()
     .option('-i, --interactive', 'Run in interactive mode')
     .option('-c, --config <path>', 'Use custom config file')
-    .option('-f, --format <format>', 'Output format (json, table, text)', 'text')
     .option('--debug', 'Enable debug output');
 
   // Register command modules

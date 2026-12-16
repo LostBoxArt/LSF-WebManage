@@ -69,5 +69,11 @@
   "overrides": {
     "sqlite3": "^6.0.1",
     "tar": "^8.1.9"
+  },
+  "allowScripts": {
+    "bcrypt": true,
+    "sqlite3": true,
+    "esbuild": true,
+    "fsevents": true
   }
 }

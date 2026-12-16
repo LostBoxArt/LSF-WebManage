@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
+## [Unreleased]
+
+- Added `TOWER_API_PREFIX` so reboot workflows work with AWX and classic Tower (`/api/v2`) as well as Ansible Automation Platform (default `/api/controller/v2`).
+- `POST /api/execute` returns 400 instead of 500 for an empty host list or a missing close or monitor reason.
+- Fixed the terminal client ignoring `--format` on subcommands and treating `monitor-host -i` as interactive mode.
+- Approved the native install scripts for bcrypt, sqlite3 and esbuild so newer npm releases keep building them.
+- Renamed manuals: `POWER.md`, `ZABBIX.md`, `ZABBIX-WEBHOOK.md` and `STAGING-CHECKLIST.md`. Corrected several documented status codes and defaults.
+
 ## [0.0.7-alpha.3] - 2026-12-16
 
 - Added [LSF-only defaults and independent integration settings](docs/FEATURES.md). Upgrades must opt into GPFS, GPU status and power reports. Disabled Tower blocks reboot requests before host changes.

@@ -75,6 +75,14 @@ router.post('/execute', requireAuth, async (req, res) => {
         || !Array.isArray(commandOrPayload.payload.hosts)) {
         return res.status(400).json({ error: 'Invalid payload structure for structured command.' });
       }
+      if (commandOrPayload.payload.hosts.length === 0) {
+        return res.status(400).json({ error: 'At least one host is required.' });
+      }
+      const { reason } = commandOrPayload.payload;
+      if (['CLOSE_HOSTS_STRUCTURED', 'MONITOR_HOST_STRUCTURED'].includes(commandOrPayload.actionType)
+        && (typeof reason !== 'string' || !reason.trim())) {
+        return res.status(400).json({ error: 'A nonempty reason is required.' });
+      }
 
       if (commandOrPayload.actionType === 'MONITOR_HOST_STRUCTURED') {
         const { reboot, openAfterReboot } = commandOrPayload.payload;

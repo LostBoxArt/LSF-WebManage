@@ -13,7 +13,7 @@ Paths are relative to the installation origin. Use JSON bodies with `Content-Typ
 | `GET /api/health/ready` | Public. 200 ready or 503 degraded. Inspect `checks.logsDir` and `checks.lsf`. Results are cached for ten seconds. |
 | `GET /api/health/notifications` | Channel switches and notification statistics. |
 | `GET /api/health/tower/callback/health` | Public route probe. Does not test Tower credentials. |
-| `POST /api/health/tower/callback` | Requires `X-Callback-Token`. See [workflow payloads](MONITORING.md#tower-workflow). |
+| `POST /api/health/tower/callback` | Requires `X-Callback-Token`. Returns 503 when `TOWER_ENABLED` is not true and 401 for a bad token. See [workflow payloads](MONITORING.md#tower-workflow). |
 
 Use a private cookie jar. This Bash example requires curl and jq and prompts for the password without putting it in command arguments. Run later examples in the same shell before logging out.
 
@@ -31,7 +31,7 @@ curl -fsS -b "$jar" "$base/api/host-monitoring" | jq '.sessions'
 
 ## Hosts and commands
 
-Disabled GPFS commands, GPU queries, power endpoints and explicit reboot requests without Tower return HTTP 503 after authentication. A disabled hardware read returns `enabled: false`. In read-only report mode, refresh requests return 503.
+Disabled GPFS commands, GPU queries, power endpoints and explicit reboot requests without Tower return HTTP 503 after authentication. A disabled hardware read returns `enabled: false`. When hardware or power data is read-only (no complete vendor credentials with the bundled generator), `POST /api/hw-state/refresh` and `POST /api/power-usage/:hostname/refresh` return 503.
 
 | Method and path | Input and result |
 | --- | --- |
@@ -65,7 +65,7 @@ The following are alternative request bodies for a test host. Each changes sched
 {"actionType":"OPEN_HOSTS_STRUCTURED","payload":{"hosts":["node001"]}}
 ```
 
-Supply explicit names, a nonempty reason for monitoring and JSON booleans for automation. Monitoring closes the host if needed. With reboot enabled, reopen defaults to true. Check for an existing session first. See [maintenance semantics](MONITORING.md).
+Supply at least one explicit host, a nonempty reason for close and monitor, and JSON booleans for automation. Missing values return 400 before any host changes. Monitoring closes the host if needed. With reboot enabled, reopen defaults to true. Check for an existing session first. See [maintenance semantics](MONITORING.md).
 
 The `command` form accepts `check_host_status node001`, `check_host node001`, `check_jobs -u all` (or a username), `check_closed_hosts` with optional `--sort name` or `--sort jobs`, `check_unavailable_hosts` and the [GPFS forms](BASH-INTEGRATION.md). Treat `No unavailable hosts found.` as an empty result.
 
@@ -96,7 +96,9 @@ curl -NsS -b "$jar" "$base/api/logs/stream"
 | `POST /api/hw-state/refresh` | Run a fleet collection and reload the cache. Disabled collection returns 503. |
 | `GET /api/power-usage` | Latest fleet report, timestamp, source, count and hosts. |
 | `GET /api/power-usage/:hostname` | Cached fleet row. 404 if absent. |
-| `POST /api/power-usage/:hostname/refresh` | Run the single-host collector. See [power API](POWER-USAGE-API-IMPLEMENTATION.md) for credentials and null readings. |
+| `POST /api/power-usage/:hostname/refresh` | Run the single-host collector. See [power API](POWER.md) for credentials and null readings. |
+
+The power endpoints also accept a Zabbix `X-API-Key` instead of a session when `ZABBIX_ENABLED=true`, limited to 100 calls per minute per key.
 
 ## Reports
 
@@ -116,7 +118,7 @@ Use ISO week identifiers such as `2026-W03` or calendar months such as `2026-01`
 
 ## Zabbix
 
-Key administration requires local admin privileges, including a trusted TUI token. The other three routes require `X-API-Key` and an enabled integration. See [setup and rotation](zabbix-integration.md).
+Key administration requires local admin privileges, including a trusted TUI token. The other three routes require `X-API-Key` and an enabled integration. See [setup and rotation](ZABBIX.md).
 
 | Method and path | Input and result |
 | --- | --- |
@@ -125,11 +127,11 @@ Key administration requires local admin privileges, including a trusted TUI toke
 | `DELETE /api/zabbix/keys/:id` | Revoke a stored key. Unknown ID returns 404. |
 | `GET /api/zabbix/health` | Integration status and aggregate session counts. |
 | `GET /api/zabbix/status/:host` | Monitoring state. No active session also returns 200. |
-| `POST /api/zabbix/monitor` | Close a host and start tracking. Required `host` and `reason`. Optional `user`, `reboot` and `reopen`. Reboot defaults to the Tower switch. Reopen defaults to true after reboot. |
+| `POST /api/zabbix/monitor` | Close a host and start tracking. Required `host` and `reason`. Optional `user`, `reboot` and `reopen`. Reboot defaults to the Tower switch. Reopen defaults to true after reboot. By default the request must come from the monitored host's own IP: 403 otherwise, 400 if the host does not resolve. Set `ZABBIX_REQUIRE_HOST_SELF=false` for a central sender ([source policy](ZABBIX.md#choose-the-source-policy)). |
 
 ## Errors and cleanup
 
-Handle 400 as invalid input, 401 as missing or expired authentication, 403 as a denied request, 404 as missing data or route, 429 as throttling, 500 as an execution failure and 503 as disabled or degraded service. Check the response body and logs before retrying any change. A client timeout can occur after the scheduler accepted the request.
+Handle 400 as invalid input, 401 as missing or expired authentication, 403 as a denied request (key administration also returns 403 without a session), 404 as missing data or route, 429 as throttling, 500 as an execution failure and 503 as disabled or degraded service. Check the response body and logs before retrying any change. A client timeout can occur after the scheduler accepted the request.
 
 ```bash
 curl -fsS -b "$jar" -X POST "$base/api/auth/logout"

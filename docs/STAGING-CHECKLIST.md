@@ -1,15 +1,8 @@
-# Operations console release review
+# Staging checklist
 
-Use this checklist on a disposable staging installation before a rollout. For each applicable check record the commit, environment, operator, expected result, observation and evidence. Mark unconfigured integrations **not tested**. A successful build alone does not certify controller, scheduler or appliance behavior.
+Use this checklist on a disposable staging installation before rolling out a new version. Run the [verification commands](DEVELOPMENT.md#verification) first. For each applicable check record the commit, environment, operator, expected result, observation and evidence. Mark unconfigured integrations **not tested**. A successful build alone does not certify controller, scheduler or appliance behavior.
 
-## Local release checks
-
-- [ ] From a fresh checkout run the [verification commands](DEVELOPMENT.md#verification). Confirm both lockfiles install, audit thresholds pass, and the CLI loads.
-- [ ] Inspect `git status --short`, `git diff --check` and the intended archive file list. Inspect titles, tags, author metadata, screenshots and image metadata as well as source. Exclude credentials, site details, state, logs, exports, private certificates and generated bundles.
-- [ ] Run a redacted secret scan of all reachable history and the extracted candidate. Investigate every match. Do not publish credentials in reports. Review the repository description, release notes and branch/tag destinations.
-- [ ] Confirm the new version, changelog, license, notices, support path and [manual index](README.md). Use a fresh version tag for a different commit.
-
-## Staging checks
+## Checks
 
 | Area | Exercise | Pass condition |
 | --- | --- | --- |
@@ -28,15 +21,15 @@ Use this checklist on a disposable staging installation before a rollout. For ea
 | Hardware and Inventory | Test a managed node, an unmanaged physical node, missing Inventory and a vendor failure. | Health, missing data and timestamps are distinct. Links resolve to the selected asset. |
 | Power | Compare cached fleet and single refresh, then disable one vendor. | No unrelated devices or stale readings labeled fresh. Unknown watts remain null. |
 | Notifications | Trigger an authorized change and a controlled receiver failure. | Check actual delivery, history and logged failure independently. |
-| Zabbix | Follow the [handoff](ZABBIX-HANDOFF.md). | Correct sender policy, single drain, rejected revoked key. |
+| Zabbix | Follow the [webhook setup](ZABBIX-WEBHOOK.md). | Correct sender policy, single drain, rejected revoked key. |
 | Terminal | Compare CLI and web results. Interrupt a status watch. | One submission, token required, no loss of server-side tracking. |
 | Data and layout | Exercise empty data, stale responses, narrow desktop widths, both themes, long reasons and keyboard-only dialogs. | No obscured confirmation or stale selection. A failed refresh cannot silently widen scope. |
 | Deployment | Rehearse backup and [rollback](INSTALLATION.md#upgrade-and-rollback). | One backend and reconciled sessions, jobs and pending reopens. |
 
-## Decision record
+## Record
 
-| Commit and target | Check | Expected | Observed | Evidence | Owner and disposition |
+| Commit and target | Check | Expected | Observed | Evidence | Result |
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-Block deployment for incorrect target scope, failed authentication boundaries, repeated mutations, lost maintenance state or inability to roll back. Recheck affected flows after a fix. Keep real cluster evidence outside the public repository.
+Do not roll out with incorrect target scope, failed authentication boundaries, repeated mutations, lost maintenance state or inability to roll back. Recheck affected flows after a fix. Keep real cluster evidence out of public issues.

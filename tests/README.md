@@ -2,7 +2,7 @@
 
 ## Goals
 
-- Catch backend contract regressions before production deploys.
+- Catch backend contract regressions before release.
 - Validate frontend command/auth behavior without manual browser checks.
 - Keep all external HPC integrations mocked so tests run in CI.
 
@@ -50,17 +50,6 @@ python3 tests/quickstart.py
 - `src/hooks/useOperationsConsoleData.ts` shared refresh and aggregation behavior.
 - `src/lib/api.ts` frontend API request/error contracts.
 
-## Release Review
+## Before a rollout
 
-Automated tests are necessary but not sufficient for the redesigned authenticated UI.
-
-Before replacing the current version, combine the automated suite with the staging checks in the [release review](../docs/OPERATIONS-CONSOLE-RELEASE-REVIEW.md). See also
-
-- [`../CONTRIBUTING.md`](../CONTRIBUTING.md)
-
-## Design Notes
-
-- Route tests mount routers into lightweight Express apps with mocked dependencies.
-- HPC commands (`bhosts`, `bjobs`, `badmin`, SSH) are never invoked in tests.
-- Frontend hook tests run in `jsdom`; server tests run in Node.
-- Host/job route tests cover exact host matching to avoid `EXEC_HOST` substring collisions.
+Automated tests do not exercise a real scheduler, controller or appliance. Combine them with the [staging checklist](../docs/STAGING-CHECKLIST.md). See also [`../CONTRIBUTING.md`](../CONTRIBUTING.md).

@@ -64,22 +64,23 @@ Example response:
 }
 ```
 
-Errors are tolerated: any non-2xx, timeout or malformed body marks the panel
-"unavailable" and host actions continue normally. Responses are cached for
+Errors are tolerated: a non-2xx response or timeout marks the panel
+"unavailable", and a 2xx response without usable `rows` shows the host as not found.
+Host actions continue normally. Responses are cached for
 `INVENTORY_CACHE_TTL_MS`.
 
 ## Configuration
 
 | Variable | Meaning |
 | --- | --- |
-| `INVENTORY_ENABLED` | `true` to turn the integration on |
+| `INVENTORY_ENABLED` | `true` to turn the integration on. `INVENTORY_BASE_URL` and `INVENTORY_INTEGRATION_TOKEN` must also be set |
 | `INVENTORY_BASE_URL` | Base URL of the Inventory service (no trailing API path) |
 | `INVENTORY_INTEGRATION_TOKEN` | Bearer token for the lookup endpoint |
 | `INVENTORY_TIMEOUT_MS` | Request timeout (default 5000) |
 | `INVENTORY_CACHE_TTL_MS` | Per-host cache TTL (default 60000) |
 
-With `INVENTORY_ENABLED=false` the console hides the asset panel and the API returns
-`{ "enabled": false, "available": false, "found": false, "context": null }`.
+With `INVENTORY_ENABLED=false`, or without a base URL or token, the console hides the asset panel and the API returns
+`enabled: false`, `available: false`, `found: false` and `context: null`. `/api/features` reports only the switch, so it can show `inventory: true` while lookups are still disabled.
 
 The same switch controls Python hardware enrichment. When off, the collector skips Inventory even if credentials remain set. Without this classification, physical machines absent from all vendor managers cannot be distinguished from VMs. Power collection uses the LSF host list directly.
 

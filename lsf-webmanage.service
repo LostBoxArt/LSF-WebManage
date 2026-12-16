@@ -2,7 +2,7 @@
 StartLimitIntervalSec=300
 StartLimitBurst=3
 Description=LSF WebManage service
-Documentation=file:///opt/lsf-webmanage/README.md
+Documentation=https://github.com/LostBoxArt/LSF-WebManage/blob/main/docs/INSTALLATION.md
 After=network.target
 
 [Service]
@@ -21,7 +21,7 @@ UMask=0077
 Environment=NODE_ENV=production
 Environment=LSF_ENVDIR=/usr/share/lsf/conf
 # Add your LSF bin directory to PATH if bjobs/bhosts are not on the default path
-# Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/opt/lsf/10.1/linux3.10-glibc2.17-x86_64/bin
+# Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:<LSF_TOP>/<version>/<platform>/bin
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
 
 

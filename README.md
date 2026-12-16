@@ -15,7 +15,7 @@ Backend: Node.js + Express. Frontend: React + Vite. State lives in SQLite (sessi
 - **Queues** — inspect queue state and job counts
 - **Monitoring** — live log streaming and host availability checks
 - **GPFS health** — IBM Spectrum Scale `mmhealth` / `mmstartup` state surfaced in the UI
-- **Reports** — weekly/monthly usage summaries, hardware state, power/CPU reports, CSV export
+- **Reports** — weekly/monthly usage summaries, hardware state, power reports, CSV export
 - **Notifications** — email alerts plus optional Zabbix and Grafana integration
 - **Asset context** — optional read-only enrichment from a separate Inventory service (see [docs/INVENTORY.md](docs/INVENTORY.md))
 - **TUI** — host, storage, monitoring and report commands via `TUI/bin/manage-cli.js`
@@ -42,7 +42,7 @@ Use the [feature guide](docs/FEATURES.md) for independent switches, a single-ven
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
 - Optional storage and GPU tools are described in the [feature guide](docs/FEATURES.md).
 - **Linux host**, Bash and OpenSSL — the backend shells out to LSF utilities and reads system accounts
-- Optional: Ansible Tower/AWX for drain and reboot, Zabbix, Grafana, an inventory API, HPE OneView / Dell OME / Lenovo XClarity endpoints, SMTP for notifications
+- Optional: Ansible Automation Platform, AWX or Tower for drain and reboot, Zabbix, Grafana, an inventory API, HPE OneView / Dell OME / Lenovo XClarity endpoints, SMTP for notifications
 
 ## Quickstart
 
@@ -61,6 +61,8 @@ npm start
 ```
 
 Open <http://127.0.0.1:3001> and sign in as `admin` using the password you entered. Choose a unique, nonempty password of at most 72 bytes. The server listens on loopback by default. Check `/api/health` for liveness and `/api/health/ready` for LSF availability. Without LSF, expect a degraded readiness result.
+
+On a remote LSF client, tunnel first: `ssh -L 3001:127.0.0.1:3001 <lsf-client>`. Host actions such as close, open and requeue need an account with LSF administrator rights. Read-only views work as any LSF user. If `npm ci` fails building bcrypt or sqlite3, install python3, make and a C++ compiler.
 
 `npm start` loads `.env` if present. Do not source it in a shell because shell expansion can corrupt the bcrypt hash. For development, start `npm run dev` in another terminal. For a persistent deployment use the [Linux service and proxy manual](docs/INSTALLATION.md).
 
@@ -88,7 +90,7 @@ tests/             Vitest suite
 
 ## Documentation
 
-The [manual index](docs/README.md) covers deployment, daily operations, troubleshooting, API clients, optional integrations and release review. Start with [site configuration](docs/ADAPTING.md) before enabling any external system.
+The [manual index](docs/README.md) covers deployment, daily operations, troubleshooting, API clients, optional integrations and upgrade checks. Start with [site configuration](docs/ADAPTING.md) before enabling any external system.
 
 ## Contributing
 

@@ -1,10 +1,10 @@
-# Handoff to the Zabbix administrator
+# Zabbix webhook media type
 
-Obtain the HTTPS service origin, API key through a private channel, permitted source IP, authorized test host, maintenance window and escalation contact from the cluster owner. Record the key label, expiry and rotation owner. Do not put the value in the action name, event text or logs.
+Before configuring, collect the HTTPS service origin, an API key (sent through a private channel), the permitted source IP, a test host and a maintenance window. Record the key label and expiry. Do not put the value in the action name, event text or logs.
 
 ## Configure a webhook media type
 
-This example assumes a central webhook with the [central source policy](zabbix-integration.md#choose-the-source-policy). Use a dedicated integration user and limit the action to reviewed problem triggers. Disable recovery, update and repeat operations for this action. Confirm the technical host name matches the LSF short name.
+This example assumes a central webhook with the [central source policy](ZABBIX.md#choose-the-source-policy). Use a dedicated integration user and limit the action to reviewed problem triggers. Disable recovery, update and repeat operations for this action. Confirm the technical host name matches the LSF short name.
 
 | Parameter | Value |
 | --- | --- |
@@ -45,7 +45,7 @@ return JSON.stringify({sessionId: result.sessionId, host: result.host});
 ## Acceptance and recovery
 
 1. Run the [read-only probes](ZABBIX-QUICK-START.md) from the sender. Verify TLS trust and ensure disallowed sources fail.
-2. With the cluster owner, choose a disposable host with no active maintenance or pending Tower job. Send one problem event and record the returned session ID.
+2. Choose a disposable host with no active maintenance or pending Tower job. Send one problem event and record the returned session ID.
 3. Confirm the administrative close, event ID in the reason and a single session. Check `GET /api/zabbix/status/<host>` and the Monitoring timeline. At zero running jobs the host should stay closed.
-4. Have the owner verify host health and explicitly reopen it. Confirm recovery does not submit a new request.
+4. Verify host health and explicitly reopen it. Confirm recovery does not submit a new request.
 5. If delivery is ambiguous, disable the action, inspect LSF and active automation, then reconcile before retrying. Revoke the key if misplaced. For automatic reboot, separately qualify the [Tower workflow](MONITORING.md#tower-workflow) before changing the flags.

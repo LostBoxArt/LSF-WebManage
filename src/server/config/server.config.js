@@ -117,15 +117,16 @@ export default {
   tower: {
     enabled: towerEnabled,
     baseUrl: process.env.TOWER_BASE_URL || '',
+    // AAP 2.4+ gateway path; classic Tower and AWX use /api/v2
+    apiPrefix: (process.env.TOWER_API_PREFIX || '/api/controller/v2').replace(/\/$/, ''),
     workflowTemplateId: Number(process.env.TOWER_WORKFLOW_TEMPLATE_ID || 0),
     token: process.env.TOWER_TOKEN || '',
-    // Use callback endpoint in health route (temporary location until tower route is deployed)
     callbackToken: process.env.TOWER_CALLBACK_TOKEN || '',
     insecureSkipTlsVerify: String(process.env.TOWER_INSECURE_SKIP_TLS_VERIFY || 'false').toLowerCase() === 'true',
     callbackUrl: process.env.TOWER_CALLBACK_URL || `${serverBaseUrl}/api/health/tower/callback`,
     timeout: 30000, // 30 seconds timeout for API calls
     retries: 2,
-    lsfInitializationDelay: 6 * 60 * 1000, // 6 minutes wait for LSF to initialize after reboot (in milliseconds)
+    lsfInitializationDelay: 6 * 60 * 1000, // fixed 6 minutes wait for LSF to initialize after reboot (in milliseconds)
   },
   zabbix: {
     enabled: String(process.env.ZABBIX_ENABLED || 'false').toLowerCase() === 'true',

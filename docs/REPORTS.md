@@ -33,7 +33,7 @@ curl -fsS -b "$jar" -H 'Content-Type: application/json' \
   -d '{"type":"weekly-hosts","scope":"all"}' "$base/api/reports/download" -o weekly-hosts.csv
 ```
 
-Keep downloads out of source control. The lab cache is `DATA_DIR/reports/user-labs.json`. Check primary groups and `LAB_GROUP_SUFFIX` when users appear as unknown. The background refresh considers the local 02:00–06:59 window. A manual refresh is available via `POST /api/reports/update-labs`.
+Keep downloads out of source control. The lab cache is `DATA_DIR/reports/user-labs.json`. Check primary groups and `LAB_GROUP_SUFFIX` when users appear as unknown. The background refresh runs in a fixed 02:00–06:59 server-local window. A manual refresh is available via `POST /api/reports/update-labs`.
 
 ## Configure Overview signals
 

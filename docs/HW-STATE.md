@@ -126,14 +126,14 @@ See [single-vendor and read-only setups](FEATURES.md). Only managers with comple
 | `HW_STATE_SCHEDULE_ENABLED` | `false` | Background polling |
 | `HW_STATE_SCHEDULE_INTERVAL_MS` | `900000` | Poll cadence (15 min) |
 
-Set `HW_STATE_ENABLED=true` for API access and `HW_STATE_SCHEDULE_ENABLED=true` for automatic collection. The [sample environment](../.env.example) uses `/var/lib/lsf-webmanage/hw-state`. Set `MANAGE_BASE` and the privileged `TUI_CLIENT_TOKEN` for fleet queries. Supply HTTPS manager origins and read-only vendor credentials as described in [power collection](POWER-USAGE-API-IMPLEMENTATION.md). Keep secrets outside the checkout. Hardware collection authenticates to the appliances and reads inventory and health. Rotate credentials in the service environment, restart and verify a fresh snapshot.
+Set `HW_STATE_ENABLED=true` for API access and `HW_STATE_SCHEDULE_ENABLED=true` for automatic collection. The [sample environment](../.env.example) uses `/var/lib/lsf-webmanage/hw-state`. Set `MANAGE_BASE` and the privileged `TUI_CLIENT_TOKEN` for fleet queries. Supply HTTPS manager origins and read-only vendor credentials as described in [power collection](POWER.md). Keep secrets outside the checkout. Hardware collection authenticates to the appliances and reads inventory and health. Rotate credentials in the service environment, restart and verify a fresh snapshot.
 
 ## Operations
 
 Check the last run:
 
 ```bash
-grep -a "HW STATE\|hardware state" /var/log/lsf-webmanage/detailed.log | tail -20
+grep -a -A6 "HW STATE REFRESH STDOUT" /var/log/lsf-webmanage/detailed.log | tail -20
 ```
 
 A healthy cycle with all three managers enabled looks like this.
@@ -157,7 +157,7 @@ python3 scripts/hw_state_report.py --host node001 --dry-run
 
 | Symptom | Cause |
 |---|---|
-| `Missing required environment variable: HPE_USER` | Vendor credentials absent from the service environment |
+| A vendor is missing from the snapshot | Its `BASE`, `USER` and `PASS` set is incomplete, so the collector skipped it |
 | `WARNING <vendor> collection failed` | That appliance is unreachable or the account is invalid; other vendors still collect |
 | `All vendor managers failed` | No snapshot written; the previous one is still served |
 | `No hardware state snapshot available yet` | Collector has not completed a first run |
