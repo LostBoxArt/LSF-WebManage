@@ -26,10 +26,14 @@ Coverage report:
 npm run test:coverage
 ```
 
-CI-equivalent local check:
+Local verification after installing both sets of dependencies. Run the quickstart test in a disposable checkout without an existing `.env` or cluster tools. It creates temporary credentials, starts loopback servers and verifies both the default console API and read-only snapshots.
 
 ```bash
 npm run test:ci
+python3 scripts/check-docs.py
+python3 -m unittest discover -s tests/python
+npm run build
+python3 tests/quickstart.py
 ```
 
 ## Current Coverage Focus

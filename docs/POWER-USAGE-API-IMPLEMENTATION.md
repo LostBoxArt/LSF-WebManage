@@ -4,7 +4,7 @@
 
 The Python collector writes watts to CSV. CPU utilization comes from other telemetry. A scheduled fleet run gets membership from `MANAGE_BASE/api/check-hosts` with the privileged `TUI_CLIENT_TOKEN`. Use a trusted loopback origin or HTTPS and a random token of at least 32 characters. Vendor devices outside that host list are excluded. A targeted refresh uses the requested host directly.
 
-Set credentials in the protected service environment. Enable at least one supported manager. Configure only the managers you use. Missing managers may produce warnings. Check that names from each appliance normalize to the same unique short name as LSF.
+Set credentials in the protected service environment. Enable at least one supported manager. Configure only the managers you use. Managers without a complete base URL, username and password are skipped. With no managers configured and the bundled generator, the API can [serve existing files](FEATURES.md#read-files-without-appliance-access). Check that names from each appliance normalize to the same unique short name as LSF.
 
 | Setting | Use |
 | --- | --- |
@@ -12,13 +12,14 @@ Set credentials in the protected service environment. Enable at least one suppor
 | `DELL_BASE`, `DELL_USER`, `DELL_PASS` | OpenManage Enterprise per-device power. |
 | `DELL_POWER_REPORT_ID` | Optional positive numeric OME report definition for fleet fallback. Leave unset unless the report rows have hostname, average watts and sortable date at zero-based positions 0, 6 and 31. The account needs permission to run that report. |
 | `LXCA_BASE`, `LXCA_USER`, `LXCA_PASS` | XClarity Administrator. |
+| `POWER_REPORT_ENABLED` | Enable the API and allow scheduled generation. Off by default. |
 | `POWER_REPORT_DIR` | Writable private directory. Code default `./data/power-reports`. The sample environment uses `/var/lib/lsf-webmanage/power-reports`. |
 | `POWER_REPORT_GENERATOR_SCRIPT` | Defaults to `scripts/all_vendor_power_cpu_report.py` under the working directory. |
 | `POWER_REPORT_SCHEDULE_ENABLED` | Off by default. When true, run on startup and periodically. |
 | `POWER_REPORT_SCHEDULE_INTERVAL_MS` | Default 900000. Minimum valid interval 60000. |
 | `POWER_REPORT_GENERATOR_TIMEOUT_MS` | Default 300000. Allow for vendor timeouts and proxy deadlines. |
 
-Set `POWER_REPORT_SCHEDULE_ENABLED=true` and restart. Verify the first snapshot before configuring consumers. To run manually as the service account with those variables already exported:
+For scheduled generation set `POWER_REPORT_ENABLED=true` and `POWER_REPORT_SCHEDULE_ENABLED=true` and restart. Verify the first snapshot before configuring consumers. To run manually as the service account with those variables already exported:
 
 ```bash
 python3 scripts/all_vendor_power_cpu_report.py --out-dir "$POWER_REPORT_DIR"

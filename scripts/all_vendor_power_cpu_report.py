@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib.cluster_hosts import (  # noqa: E402
     collect_manage_hosts,
+    configured_vendors,
     vendor_ssl_context,
     normalize_host,
 )
@@ -312,6 +313,7 @@ def main() -> int:
     parser.add_argument("--host", default="", help="Optional short hostname/FQDN to refresh a single host")
     args = parser.parse_args()
 
+    selected = configured_vendors()
     target_host = normalize_host(args.host)
     cluster_hosts = collect_manage_hosts(target_host or None)
 
@@ -319,9 +321,12 @@ def main() -> int:
         raise RuntimeError("No cluster hosts available for report generation")
 
     vendor_rows: list[dict[str, Any]] = []
-    vendor_rows.extend(try_collect("HPE OneView", lambda: collect_hpe_rows(target_host or None)))
-    vendor_rows.extend(try_collect("Dell OpenManage", lambda: collect_dell_rows(target_host or None)))
-    vendor_rows.extend(try_collect("Lenovo XClarity", lambda: collect_lenovo_rows(target_host or None)))
+    if "HPE" in selected:
+        vendor_rows.extend(try_collect("HPE OneView", lambda: collect_hpe_rows(target_host or None)))
+    if "DELL" in selected:
+        vendor_rows.extend(try_collect("Dell OpenManage", lambda: collect_dell_rows(target_host or None)))
+    if "LXCA" in selected:
+        vendor_rows.extend(try_collect("Lenovo XClarity", lambda: collect_lenovo_rows(target_host or None)))
 
     if not vendor_rows and not target_host:
         raise RuntimeError("No vendor power data could be collected")

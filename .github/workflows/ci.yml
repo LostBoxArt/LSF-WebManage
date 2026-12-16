@@ -48,9 +48,13 @@ jobs:
           python3 -m py_compile scripts/*.py scripts/lib/*.py
           for script in bash/*.sh TUI/install.sh scripts/*.sh; do bash -n "$script"; done
           python3 scripts/check-docs.py
+          python3 -m unittest discover -s tests/python
 
       - name: Test
         run: npm run test:coverage
 
       - name: Build
         run: npm run build
+
+      - name: Check first login and read-only reports without integrations
+        run: python3 tests/quickstart.py

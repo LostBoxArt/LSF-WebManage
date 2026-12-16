@@ -2,7 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
-## [0.0.7-alpha.2] - Unreleased
+## [Unreleased]
+
+- Added [LSF-only defaults and independent integration settings](docs/FEATURES.md). Upgrades must opt into GPFS, GPU status and power reports. Disabled Tower blocks reboot requests before host changes.
+- Both collectors skip unconfigured managers. Inventory enrichment obeys its switch. Existing snapshots can be served without vendor access.
+
+## [0.0.7-alpha.2] - 2026-12-16
 
 - Added installation, operator, upgrade, power, Zabbix handoff and release manuals. CI checks local documentation links and API coverage.
 - Updated the Node toolchain and dependency locks. Use Node 22.13+ on 22.x or Node 24+.

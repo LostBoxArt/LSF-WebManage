@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHostRows } from '../../src/lib/operations';
 import type { HostStatusRecord } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 const mockRefreshData = vi.fn(async () => undefined);
@@ -174,7 +175,7 @@ describe('operations inventory context', () => {
       })
     );
 
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, inventory: true }} username="admin" onLogout={() => undefined} />);
 
     await waitFor(() => {
       expect(screen.getByText('Asset context')).toBeTruthy();

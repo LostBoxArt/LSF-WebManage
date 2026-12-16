@@ -78,7 +78,7 @@ router.delete('/keys/:id', requireLocalAdmin, (req, res) => {
  * {
  *   "host": "node001",                    // Required: hostname to monitor
  *   "reason": "Zabbix alert: ...",      // Required: reason for monitoring
- *   "reboot": true,                     // Optional: enable reboot (default: true)
+ *   "reboot": true,                     // Optional: enable reboot (defaults to Tower setting)
  *   "reopen": true,                     // Optional: reopen after reboot (default: true)
  *   "user": "zabbix"                    // Optional: user attribution (default: "zabbix")
  * }
@@ -117,6 +117,9 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
       return res.status(400).json({ error: 'Bad Request', message: 'reboot and reopen must be JSON booleans' });
     }
     const shouldReboot = reboot ?? config.zabbix.defaultSettings.reboot;
+    if (shouldReboot && !config.tower.enabled) {
+      return res.status(503).json({ error: 'Tower reboot is disabled. Use reboot=false for drain-only monitoring.' });
+    }
     const shouldReopen = reopen ?? config.zabbix.defaultSettings.reopen;
     const userName = user || config.zabbix.defaultSettings.user;
 

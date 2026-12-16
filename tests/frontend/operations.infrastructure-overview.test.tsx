@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InfrastructureSummaryResponse } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 const infrastructureSummary: InfrastructureSummaryResponse = {
@@ -147,7 +148,7 @@ describe('operations infrastructure overview', () => {
   it('renders compact infrastructure signals and opens the detail dialog', () => {
     window.sessionStorage.setItem('ops-active-section', 'overview');
 
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, grafana: true, gpfs: true }} username="admin" onLogout={() => undefined} />);
 
     expect(screen.getByText('Infrastructure Signals')).toBeTruthy();
     expect(screen.getByText('340')).toBeTruthy();

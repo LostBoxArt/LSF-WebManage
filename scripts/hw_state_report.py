@@ -34,6 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib.cluster_hosts import (  # noqa: E402
     normalize_host,
     resolve_cluster_hosts,
+    configured_vendors,
+    inventory_enabled,
     vendor_ssl_context,
 )
 
@@ -541,28 +543,32 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Print a summary without writing a snapshot")
     args = parser.parse_args()
 
+    selected = configured_vendors()
     target_host = normalize_host(args.host)
 
     cluster_hosts, assets, host_source = resolve_cluster_hosts(target_host or None)
     if not cluster_hosts:
         raise RuntimeError("No cluster hosts available for hardware state collection")
 
-    if not assets:
+    if inventory_enabled() and not assets:
         # Physical-vs-VM classification comes from Inventory. Without it only
         # vendor-reported hosts survive, so genuinely unmanaged hardware is temporarily missing rather than wrongly listed.
         print("WARNING Inventory unavailable: unmanaged-host detection is degraded this cycle")
 
     vendors: dict[str, Any] = {}
     vendor_rows: list[dict[str, Any]] = []
-    vendor_rows.extend(
-        try_collect("HPE OneView", "hpe", lambda: collect_hpe_state(target_host or None), vendors)
-    )
-    vendor_rows.extend(
-        try_collect("Dell OpenManage", "dell", lambda: collect_dell_state(target_host or None), vendors)
-    )
-    vendor_rows.extend(
-        try_collect("Lenovo XClarity", "lenovo", lambda: collect_lenovo_state(target_host or None), vendors)
-    )
+    if "HPE" in selected:
+        vendor_rows.extend(
+            try_collect("HPE OneView", "hpe", lambda: collect_hpe_state(target_host or None), vendors)
+        )
+    if "DELL" in selected:
+        vendor_rows.extend(
+            try_collect("Dell OpenManage", "dell", lambda: collect_dell_state(target_host or None), vendors)
+        )
+    if "LXCA" in selected:
+        vendor_rows.extend(
+            try_collect("Lenovo XClarity", "lenovo", lambda: collect_lenovo_state(target_host or None), vendors)
+        )
 
     if not any(entry.get("ok") for entry in vendors.values()):
         raise RuntimeError("All vendor managers failed; refusing to write an empty snapshot")

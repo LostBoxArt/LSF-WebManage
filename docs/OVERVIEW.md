@@ -11,7 +11,7 @@ LSF-WebManage lets a cluster administrator inspect scheduling, stage host change
 
 ## Investigate a host
 
-Search by short hostname and open the host detail. Compare status, running jobs, maintenance state, last action and any administrative reason. Inspect job IDs and owners before interrupting work. Consult **HW State** for vendor health, management access and power. A missing sensor, a stale snapshot and a powered-off server need different responses. Check the collection time and failed vendors first.
+Search by short hostname and open the host detail. Compare status, running jobs, maintenance state, last action and any administrative reason. Inspect job IDs and owners before interrupting work. If enabled, consult **HW State** for vendor health, management access and power. A missing sensor, a stale snapshot and a powered-off server need different responses. Check the collection time and failed vendors first.
 
 For a GPU issue, compare the scheduler's allocation with the live GPU query. The latter needs SSH from the service account. If Inventory is enabled, verify the serial and rack before sending a technician. A BMC link opens a separate system with its own login.
 
@@ -29,7 +29,7 @@ Stopping a session stops local tracking. Check the real LSF state and any submit
 
 ## Storage
 
-Use **GPFS** to refresh cluster health, select a degraded node and inspect the component and reason. Compare with `mmhealth node show -N node001`. Fix the cause before resolving a named event. Check the resolved node list before **Resolve event** or **Start GPFS**. The scope `all` covers the cluster. Refresh again and confirm the expected change. A request timeout does not prove that the storage command stopped. See [command mappings](BASH-INTEGRATION.md).
+With `GPFS_ENABLED=true`, use **GPFS** to refresh cluster health, select a degraded node and inspect the component and reason. Compare with `mmhealth node show -N node001`. Fix the cause before resolving a named event. Check the resolved node list before **Resolve event** or **Start GPFS**. The scope `all` covers the cluster. Refresh again and confirm the expected change. A request timeout does not prove that the storage command stopped. See [command mappings](BASH-INTEGRATION.md).
 
 ## Reports and exports
 

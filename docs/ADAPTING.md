@@ -25,7 +25,7 @@ Use the [environment template](../.env.example) and [installation guide](INSTALL
 
 ## 3. LSF and GPFS
 
-The [LSF guide](LSF-INTEGRATION.md) lists the required JSON and text queries. Supply PATH and LSF_ENVDIR directly to the service environment. Set a locale matching the command parsers. GPFS uses noninteractive sudo and GNU timeout. See [command mappings](BASH-INTEGRATION.md) for scope and privileges. On clusters without Spectrum Scale, leave the storage actions unused and expect missing GPFS data.
+The [LSF guide](LSF-INTEGRATION.md) lists the required JSON and text queries. Supply PATH and LSF_ENVDIR directly to the service environment. Set a locale matching the command parsers. GPFS uses noninteractive sudo and GNU timeout. See [command mappings](BASH-INTEGRATION.md) for scope and privileges. Set `GPFS_ENABLED=true` only on clusters with Spectrum Scale and `GPU_ENABLED=true` only for GPU queries. See [feature selection](FEATURES.md).
 
 ## 4. Grafana / Zabbix metrics (the summary tiles)
 

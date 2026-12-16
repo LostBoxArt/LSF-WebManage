@@ -3,6 +3,7 @@
 | Reader | Start here | Related procedures |
 | --- | --- | --- |
 | New operator | [Browser workflows](OVERVIEW.md) | [Terminal manual](TUI-GUIDE.md), [drain and reboot](MONITORING.md) |
+| Installer | [Choose integrations](FEATURES.md) | LSF only, single vendor, read-only reports and upgrades |
 | Service administrator | [Installation, TLS and rollback](INSTALLATION.md) | [Site settings](ADAPTING.md), [environment template](../.env.example), [security](../SECURITY.md) |
 | Cluster administrator | [LSF](LSF-INTEGRATION.md) | [Shell and Spectrum Scale](BASH-INTEGRATION.md), [notifications](NOTIFICATIONS.md) |
 | Reporting analyst | [Usage, CSV and Grafana](REPORTS.md) | [Report endpoints](API-REFERENCE.md#reports) |

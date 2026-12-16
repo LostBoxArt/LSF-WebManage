@@ -30,12 +30,18 @@ Illustrative screens use synthetic data. Available panels depend on configuratio
 | ![Monitoring: drain and reboot sessions](docs/images/03-monitoring.webp)<br>**Monitoring** — drain/reboot sessions and history | ![Storage: node-level health](docs/images/04-storage.webp)<br>**Storage** — node-level health and scoped actions |
 | ![Reports: usage analytics](docs/images/05-reports.webp)<br>**Reports** — usage analytics and CSV export | ![Hardware: hardware health and access](docs/images/06-hardware.webp)<br>**Hardware state** — health, power and access from management systems |
 
+## Choose your features
+
+The default installation uses LSF alone. It includes host and queue operations, drain monitoring and usage reports. No Inventory, vendor manager, Python collector, GPFS, GPU SSH or Tower service is required.
+
+Use the [feature guide](docs/FEATURES.md) for independent switches, a single-vendor example, read-only snapshots and upgrade steps. Restart the backend and reload the browser after changing integrations.
+
 ## Requirements
 
 - **Node.js 22.13+ on the 22.x line or Node 24+** and npm. CI targets 22 and 24.
 - **IBM Spectrum LSF** CLI (`bjobs`, `bhosts`, `bqueues`, `badmin`, …) on the `PATH`
-- **IBM Spectrum Scale** CLI under `/usr/lpp/mmfs/bin` for storage health; passwordless SSH from the service account to GPU nodes for `nvidia-smi`; GPFS actions use `sudo -n mmhealth`/`mmstartup`, so grant the service account passwordless sudo for those two binaries (optional)
-- **Linux host** — the backend shells out to LSF utilities and reads system accounts
+- Optional storage and GPU tools are described in the [feature guide](docs/FEATURES.md).
+- **Linux host**, Bash and OpenSSL — the backend shells out to LSF utilities and reads system accounts
 - Optional: Ansible Tower/AWX for drain and reboot, Zabbix, Grafana, an inventory API, HPE OneView / Dell OME / Lenovo XClarity endpoints, SMTP for notifications
 
 ## Quickstart

@@ -78,6 +78,10 @@ router.post('/hw-state/refresh', requireAuth, async (req, res) => {
     return res.status(503).json({ success: false, error: 'Hardware state collection is disabled.' });
   }
 
+  if (hardware.canRefresh === false) {
+    return res.status(503).json({ success: false, error: 'Hardware state is read-only. Configure a vendor or a custom generator.' });
+  }
+
   try {
     await refreshHwStateReport({
       scriptPath: hardware.generatorScript,

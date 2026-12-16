@@ -126,12 +126,30 @@ def collect_manage_hosts(target_host: str | None = None) -> set[str]:
     return cluster_hosts
 
 
+def configured_vendors() -> set[str]:
+    """Use only complete credential sets. A blank base URL disables that vendor."""
+    selected = {
+        prefix for prefix in ("HPE", "DELL", "LXCA")
+        if all(os.getenv(f"{prefix}_{key}", "").strip() for key in ("BASE", "USER", "PASS"))
+    }
+    if not selected:
+        raise RuntimeError("Configure BASE, USER and PASS for at least one of HPE, DELL or LXCA")
+    return selected
+
+
+def inventory_enabled() -> bool:
+    return os.getenv("INVENTORY_ENABLED", "").lower() == "true"
+
+
 def fetch_inventory_assets(hosts: Iterable[str]) -> dict[str, dict[str, Any]]:
     """Look up asset metadata for ``hosts``, indexed by short hostname.
 
     Never raises: partial or empty results are returned if Inventory is
     unavailable, since enrichment is additive and must not break collection.
     """
+    if not inventory_enabled():
+        return {}
+
     wanted = sorted({normalize_host(host) for host in hosts if normalize_host(host)})
     if not wanted:
         return {}

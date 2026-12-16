@@ -31,6 +31,8 @@ For a private CA, add `certificatePath` pointing at its PEM file. Use the final 
 
 ## Read-only commands
 
+The server [feature settings](FEATURES.md) also apply to the terminal client. Skip `check-gpu` unless `GPU_ENABLED=true` and `gpfs` unless `GPFS_ENABLED=true`. Omit `--reboot` unless Tower is enabled and configured.
+
 ```bash
 manage monitoring status
 manage check-hosts

@@ -31,8 +31,11 @@ curl -fsS -b "$jar" "$base/api/host-monitoring" | jq '.sessions'
 
 ## Hosts and commands
 
+Disabled GPFS commands, GPU queries, power endpoints and explicit reboot requests without Tower return HTTP 503 after authentication. A disabled hardware read returns `enabled: false`. In read-only report mode, refresh requests return 503.
+
 | Method and path | Input and result |
 | --- | --- |
+| `GET /api/features` | Authenticated [feature switches](FEATURES.md) as booleans. Keys are `hardware`, `hardwareRefresh`, `inventory`, `grafana`, `gpfs`, `gpu`, `tower` and `power`. |
 | `GET /api/check-hosts` | Array of host status and slot counters. |
 | `GET /api/check-gpu` | GPU status array. Allow for SSH latency. |
 | `GET /api/check-queues` | Array of LSF queue summaries. |
@@ -122,7 +125,7 @@ Key administration requires local admin privileges, including a trusted TUI toke
 | `DELETE /api/zabbix/keys/:id` | Revoke a stored key. Unknown ID returns 404. |
 | `GET /api/zabbix/health` | Integration status and aggregate session counts. |
 | `GET /api/zabbix/status/:host` | Monitoring state. No active session also returns 200. |
-| `POST /api/zabbix/monitor` | Close a host and start tracking. Required `host` and `reason`. Optional `user`, `reboot` and `reopen`. Both flags default to true. |
+| `POST /api/zabbix/monitor` | Close a host and start tracking. Required `host` and `reason`. Optional `user`, `reboot` and `reopen`. Reboot defaults to the Tower switch. Reopen defaults to true after reboot. |
 
 ## Errors and cleanup
 

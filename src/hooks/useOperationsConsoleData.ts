@@ -57,7 +57,7 @@ export interface OperationsConsoleState {
   refreshGpfs: (options?: { silent?: boolean; nodes?: string }) => Promise<GpfsHealthSummary | null>;
 }
 
-export const useOperationsConsoleData = (): OperationsConsoleState => {
+export const useOperationsConsoleData = (grafanaEnabled: boolean): OperationsConsoleState => {
   const [hosts, setHosts] = useState<HostStatusRecord[]>([]);
   const [closedHosts, setClosedHosts] = useState<ClosedHostsResponse['hosts']>([]);
   const [monitoring, setMonitoring] = useState<MonitoringOverview | null>(null);
@@ -98,7 +98,7 @@ export const useOperationsConsoleData = (): OperationsConsoleState => {
         fetchJson<QueueStatusRecord[]>('/api/check-queues'),
         fetchJson<LogEntry[]>('/api/logs/history'),
         fetchJson<ReportsInfoResponse>('/api/reports/info'),
-        fetchJson<InfrastructureSummaryResponse>('/api/infrastructure/summary')
+        grafanaEnabled ? fetchJson<InfrastructureSummaryResponse>('/api/infrastructure/summary') : null
       ]);
 
       const firstFailure = results.find((result) => result.status === 'rejected');
@@ -137,7 +137,7 @@ export const useOperationsConsoleData = (): OperationsConsoleState => {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [hasLoadedOnce]);
+  }, [hasLoadedOnce, grafanaEnabled]);
 
   const refreshGpfs = useCallback(
     async ({ silent = false, nodes = 'all' }: { silent?: boolean; nodes?: string } = {}) => {

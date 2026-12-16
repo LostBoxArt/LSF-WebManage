@@ -31,7 +31,23 @@ const intervalMs = (raw, fallback, minimum = 60000) => {
   return Math.min(value, 24 * 60 * 60 * 1000);
 };
 
+const flag = key => process.env[key]?.toLowerCase() === 'true';
+const towerEnabled = flag('TOWER_ENABLED');
+const hasVendor = ['HPE', 'DELL', 'LXCA'].some(prefix =>
+  ['BASE', 'USER', 'PASS'].every(field => process.env[`${prefix}_${field}`]?.trim())
+);
+
+// An external producer can supply snapshots without local collector credentials.
+const reportGenerator = (override, filename) => {
+  const bundled = path.join(process.cwd(), 'scripts', filename);
+  const generatorScript = override || bundled;
+  const canRefresh = hasVendor || path.resolve(generatorScript) !== bundled;
+  return { generatorScript, canRefresh };
+};
+
 export default {
+  gpfsEnabled: flag('GPFS_ENABLED'),
+  gpuEnabled: flag('GPU_ENABLED'),
   port,
   server: {
     // External URL where this server can be reached
@@ -99,7 +115,7 @@ export default {
     }
   },
   tower: {
-    enabled: String(process.env.TOWER_ENABLED || 'false').toLowerCase() === 'true',
+    enabled: towerEnabled,
     baseUrl: process.env.TOWER_BASE_URL || '',
     workflowTemplateId: Number(process.env.TOWER_WORKFLOW_TEMPLATE_ID || 0),
     token: process.env.TOWER_TOKEN || '',
@@ -119,7 +135,7 @@ export default {
     requireHostSelf: String(process.env.ZABBIX_REQUIRE_HOST_SELF || 'true').toLowerCase() !== 'false',
     // Default settings for Zabbix-triggered monitoring
     defaultSettings: {
-      reboot: true, // Enable reboot by default for Zabbix-triggered monitoring
+      reboot: towerEnabled,
       reopen: true, // Reopen host after reboot by default
       user: 'zabbix' // Default user attribution
     }
@@ -146,10 +162,11 @@ export default {
     }
   },
   powerUsage: {
+    enabled: flag('POWER_REPORT_ENABLED'),
     // Directory containing all_vendor_power_cpu_report_YYYYMMDD_HHMMSS.csv
     reportDir: process.env.POWER_REPORT_DIR || path.join(process.cwd(), 'data', 'power-reports'),
     // Power report generator script used for live host refreshes
-    generatorScript: process.env.POWER_REPORT_GENERATOR_SCRIPT || path.join(process.cwd(), 'scripts', 'all_vendor_power_cpu_report.py'),
+    ...reportGenerator(process.env.POWER_REPORT_GENERATOR_SCRIPT, 'all_vendor_power_cpu_report.py'),
     generatorTimeoutMs: intervalMs(process.env.POWER_REPORT_GENERATOR_TIMEOUT_MS, 300000, 1000),
     scheduleEnabled: String(process.env.POWER_REPORT_SCHEDULE_ENABLED || 'false').toLowerCase() === 'true',
     scheduleIntervalMs: intervalMs(process.env.POWER_REPORT_SCHEDULE_INTERVAL_MS, 900000)
@@ -160,7 +177,7 @@ export default {
     enabled: String(process.env.HW_STATE_ENABLED || 'false').toLowerCase() === 'true',
     // Directory containing hw_state_YYYYMMDD_HHMMSS.json snapshots
     reportDir: process.env.HW_STATE_REPORT_DIR || path.join(process.cwd(), 'data', 'hw-state'),
-    generatorScript: process.env.HW_STATE_GENERATOR_SCRIPT || path.join(process.cwd(), 'scripts', 'hw_state_report.py'),
+    ...reportGenerator(process.env.HW_STATE_GENERATOR_SCRIPT, 'hw_state_report.py'),
     generatorTimeoutMs: intervalMs(process.env.HW_STATE_GENERATOR_TIMEOUT_MS, 300000, 1000),
     cacheTtlMs: Number(process.env.HW_STATE_CACHE_TTL_MS || 60000),
     scheduleEnabled: String(process.env.HW_STATE_SCHEDULE_ENABLED || 'false').toLowerCase() === 'true',

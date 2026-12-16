@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GpfsHealthSummary } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 const executeMock = vi.fn(async () => '');
@@ -119,7 +120,7 @@ describe('operations confirmation modal', () => {
         })
     );
 
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, gpfs: true }} username="admin" onLogout={() => undefined} />);
 
     fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'resolve_event' } });
     fireEvent.change(screen.getByLabelText('Event'), { target: { value: 'cluster_connections_down' } });

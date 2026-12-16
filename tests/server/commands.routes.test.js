@@ -37,7 +37,7 @@ const { queryBjobsMock } = vi.hoisted(() => ({
   })
 }));
 
-const buildCommandsApp = async () => {
+const buildCommandsApp = async (enabled = true) => {
   vi.resetModules();
   queryBjobsMock.mockClear();
 
@@ -184,7 +184,12 @@ const buildCommandsApp = async () => {
 
   vi.doMock('../../src/server/config/server.config.js', () => ({
     default: {
+      tower: { enabled },
+      gpuEnabled: enabled,
+      gpfsEnabled: enabled,
       powerUsage: {
+        enabled,
+        canRefresh: enabled,
         reportDir: '/tmp/power-reports',
         generatorScript: '/tmp/power-generator.py',
         generatorTimeoutMs: 120000
@@ -214,7 +219,7 @@ const buildCommandsApp = async () => {
   };
 };
 
-const buildCommandsAppUnauthenticated = async () => {
+const buildCommandsAppUnauthenticated = async (enabled = true) => {
   vi.resetModules();
 
   vi.doMock('../../src/server/middleware/auth.middleware.js', () => ({
@@ -291,7 +296,12 @@ const buildCommandsAppUnauthenticated = async () => {
 
   vi.doMock('../../src/server/config/server.config.js', () => ({
     default: {
+      tower: { enabled },
+      gpuEnabled: enabled,
+      gpfsEnabled: enabled,
       powerUsage: {
+        enabled,
+        canRefresh: enabled,
         reportDir: '/tmp/power-reports',
         generatorScript: '/tmp/power-generator.py',
         generatorTimeoutMs: 120000
@@ -325,6 +335,23 @@ describe('commands routes', () => {
     expect(response.body.error).toContain('Invalid payload structure');
   });
 
+  it('blocks disabled integrations before dispatch or a maintenance close', async () => {
+    const { app, executeCommandMock, checkGpuStatusMock, getLatestPowerUsageMock, refreshPowerUsageReportMock } =
+      await buildCommandsApp(false);
+    await request(app).get('/api/check-gpu').expect(503);
+    await request(app).post('/api/execute').send({ command: 'manage_gpfs show_health' }).expect(503);
+    await request(app).post('/api/execute').send({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['node001'], reason: 'maintenance', reboot: true }
+    }).expect(503);
+    await request(app).get('/api/power-usage').expect(503);
+    await request(app).get('/api/power-usage/node001').expect(503);
+    await request(app).post('/api/power-usage/node001/refresh').expect(503);
+    for (const mock of [executeCommandMock, checkGpuStatusMock, getLatestPowerUsageMock, refreshPowerUsageReportMock]) {
+      expect(mock).not.toHaveBeenCalled();
+    }
+  });
+
   it('uses the authenticated identity for structured commands', async () => {
     const { app, executeCommandMock } = await buildCommandsApp();
 
@@ -344,6 +371,23 @@ describe('commands routes', () => {
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(executeCommandMock).toHaveBeenCalledWith(payload, 'session-user');
+  });
+
+  it('blocks disabled integrations before dispatch or a maintenance close', async () => {
+    const { app, executeCommandMock, checkGpuStatusMock, getLatestPowerUsageMock, refreshPowerUsageReportMock } =
+      await buildCommandsApp(false);
+    await request(app).get('/api/check-gpu').expect(503);
+    await request(app).post('/api/execute').send({ command: 'manage_gpfs show_health' }).expect(503);
+    await request(app).post('/api/execute').send({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['node001'], reason: 'maintenance', reboot: true }
+    }).expect(503);
+    await request(app).get('/api/power-usage').expect(503);
+    await request(app).get('/api/power-usage/node001').expect(503);
+    await request(app).post('/api/power-usage/node001/refresh').expect(503);
+    for (const mock of [executeCommandMock, checkGpuStatusMock, getLatestPowerUsageMock, refreshPowerUsageReportMock]) {
+      expect(mock).not.toHaveBeenCalled();
+    }
   });
 
   it('uses the authenticated identity for structured monitor commands', async () => {

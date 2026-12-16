@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GpfsHealthSummary, MonitoringSessionRecord } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 const executeMock = vi.fn(async () => '');
@@ -119,7 +120,7 @@ describe('operations feedback states', () => {
   it('disables GPFS review until required inputs are complete', () => {
     window.sessionStorage.setItem('ops-active-section', 'gpfs');
 
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, gpfs: true }} username="admin" onLogout={() => undefined} />);
 
     fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'resolve_event' } });
 
@@ -168,7 +169,7 @@ describe('operations feedback states', () => {
       )
     );
 
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, gpfs: true }} username="admin" onLogout={() => undefined} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
 

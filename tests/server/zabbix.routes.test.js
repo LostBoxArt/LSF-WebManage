@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 
-const buildZabbixApp = async ({ requireHostSelf = false, resolvedIps = ['127.0.0.1'] } = {}) => {
+const buildZabbixApp = async ({ tower = true, requireHostSelf = false, resolvedIps = ['127.0.0.1'] } = {}) => {
   vi.resetModules();
 
   const startMonitoringMock = vi.fn(() => 'monitor_test_123');
@@ -20,6 +20,7 @@ const buildZabbixApp = async ({ requireHostSelf = false, resolvedIps = ['127.0.0
 
   vi.doMock('../../src/server/config/server.config.js', () => ({
     default: {
+      tower: { enabled: tower },
       zabbix: {
         enabled: true,
         apiKey: 'legacy-key',
@@ -93,6 +94,7 @@ const buildZabbixApp = async ({ requireHostSelf = false, resolvedIps = ['127.0.0
 
   return {
     app,
+    adminCloseHostMock,
     startMonitoringMock,
     dnsLookupMock,
     createKeyMock
@@ -148,6 +150,14 @@ describe('zabbix routes', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toContain('host');
+  });
+
+  it('does not close a host when a requested reboot is unavailable', async () => {
+    const { app, adminCloseHostMock, startMonitoringMock } = await buildZabbixApp({ tower: false });
+    await request(app).post('/api/zabbix/monitor')
+      .send({ host: 'node001', reason: 'alert', reboot: true }).expect(503);
+    expect(adminCloseHostMock).not.toHaveBeenCalled();
+    expect(startMonitoringMock).not.toHaveBeenCalled();
   });
 
   it.each(['reboot', 'reopen'])('rejects a string %s flag before starting maintenance', async (field) => {

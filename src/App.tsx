@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ToastProvider, useToast } from './components/Toast/ToastContext';
 import ManageInterface from './components/operations/OperationsConsole';
+import { coreFeatures, loadFeatures, type Features } from './lib/features';
 import { logout } from './lib/api';
 import { AuthService } from './lib/auth';
 import LoginForm from './components/LoginForm';
@@ -56,6 +57,21 @@ const AppContent = () => {
     };
   }, [isAuthenticated]);
 
+  const [features, setFeatures] = useState<Features | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setFeatures(null);
+      return;
+    }
+    const controller = new AbortController();
+    void loadFeatures(controller.signal).then(setFeatures).catch(() => {
+      if (controller.signal.aborted) return;
+      setFeatures(coreFeatures);
+      showToast({ title: 'Optional features unavailable', description: 'Reload to retry loading server settings.', type: 'warning' });
+    });
+    return () => controller.abort();
+  }, [isAuthenticated, showToast]);
+
   const handleLogin = async (user: string, password: string) => {
     const success = await authService.login(user, password);
     if (!success) {
@@ -79,7 +95,9 @@ const AppContent = () => {
   if (isAuthenticated) {
     return (
       <div className="min-h-screen bg-enterprise-900 text-slate-100 light:bg-enterprise-light-900 light:text-slate-900">
-        <ManageInterface username={username} onLogout={handleLogout} />
+        {features ? (
+          <ManageInterface features={features} username={username} onLogout={handleLogout} />
+        ) : <div role="status" className="p-6">Loading console…</div>}
       </div>
     );
   }

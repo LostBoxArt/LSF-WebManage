@@ -37,12 +37,28 @@ const serializeMonitoringStats = (stats = {}) => ({
 });
 
 const requirePowerUsageAccess = (req, res, next) => {
+  const checkEnabled = () => config.powerUsage.enabled
+    ? next()
+    : res.status(503).json({ error: 'Power reports are disabled.' });
   if (req.headers['x-api-key']) {
-    return requireApiKey(req, res, () => rateLimitApiKey(req, res, next));
+    return requireApiKey(req, res, () => rateLimitApiKey(req, res, checkEnabled));
   }
 
-  return requireAuth(req, res, next);
+  return requireAuth(req, res, checkEnabled);
 };
+
+router.get('/features', requireAuth, (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    hardware: config.hardware.enabled,
+    hardwareRefresh: config.hardware.enabled && config.hardware.canRefresh,
+    inventory: config.inventory.enabled,
+    grafana: config.infrastructureMetrics.enabled,
+    gpfs: config.gpfsEnabled,
+    gpu: config.gpuEnabled,
+    tower: config.tower.enabled,
+    power: config.powerUsage.enabled
+  });
+});
 
 /**
  * Execute command endpoint
@@ -62,6 +78,9 @@ router.post('/execute', requireAuth, async (req, res) => {
 
       if (commandOrPayload.actionType === 'MONITOR_HOST_STRUCTURED') {
         const { reboot, openAfterReboot } = commandOrPayload.payload;
+        if (reboot === true && !config.tower.enabled) {
+          return res.status(503).json({ error: 'Tower reboot is disabled. Omit reboot for drain-only monitoring.' });
+        }
         if ([reboot, openAfterReboot].some(value => value !== undefined && typeof value !== 'boolean')) {
           return res.status(400).json({ error: 'reboot and openAfterReboot must be JSON booleans' });
         }
@@ -103,7 +122,10 @@ router.post('/execute', requireAuth, async (req, res) => {
         return res.status(400).json({ error: 'Unsupported command' });
       }
 
-      if (commandString.includes('manage_gpfs')) {
+      if (trimmedCommand.startsWith('manage_gpfs ')) {
+        if (!config.gpfsEnabled) {
+          return res.status(503).json({ error: 'GPFS is disabled.' });
+        }
         const parts = commandString.replace('manage_gpfs', '').trim().split(' ');
         const gpfsAction = parts[0];
         if (!['show_health', 'resolve_event', 'start_gpfs'].includes(gpfsAction)) {
@@ -137,6 +159,9 @@ router.post('/execute', requireAuth, async (req, res) => {
  * GET /api/commands/check-gpu
  */
 router.get('/check-gpu', requireAuth, async (req, res) => {
+  if (!config.gpuEnabled) {
+    return res.status(503).json({ error: 'GPU status is disabled.' });
+  }
   try {
     const gpuDataArray = await commandService.checkGpuStatus(); // Expects a direct array now
 
@@ -201,6 +226,9 @@ router.get('/power-usage', requirePowerUsageAccess, async (req, res) => {
  * GET /api/power-usage/:hostname
  */
 router.post('/power-usage/:hostname/refresh', requirePowerUsageAccess, async (req, res) => {
+  if (!config.powerUsage.canRefresh) {
+    return res.status(503).json({ error: 'Power reports are read-only. Configure a vendor or a custom generator.' });
+  }
   try {
     const host = normalizePowerUsageHostname(req.params.hostname);
     if (!/^[a-z0-9_][a-z0-9_-]*$/.test(host)) {

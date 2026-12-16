@@ -32,6 +32,7 @@ import { Header } from '../Header/Header';
 import Reports from '../Reports';
 import HwStateSection from './HwStateSection';
 import { useCommandExecution } from '../../hooks/useCommandExecution';
+import { coreFeatures, type Features } from '../../lib/features';
 import { useOperationsConsoleData } from '../../hooks/useOperationsConsoleData';
 import {
   filterHostsByPreset,
@@ -67,6 +68,7 @@ type HostJobsSortField = 'jobid' | 'user' | 'queue' | 'start_time';
 type SortDirection = 'asc' | 'desc';
 
 interface ManageInterfaceProps {
+  features?: Features;
   username: string;
   onLogout: () => void;
 }
@@ -172,7 +174,7 @@ const SECTION_META: Record<SectionId, { title: string; description: string; icon
   },
   monitoring: {
     title: 'Monitoring',
-    description: 'Track active drain and reboot sessions with explicit next-step state.',
+    description: 'Track maintenance sessions and the next action for each host.',
     icon: MonitorUp
   },
   gpfs: {
@@ -187,7 +189,7 @@ const SECTION_META: Record<SectionId, { title: string; description: string; icon
   },
   hwState: {
     title: 'HW State',
-    description: 'Vendor hardware health from HPE OneView, Dell OpenManage and Lenovo XClarity.',
+    description: 'Hardware health from configured sources.',
     icon: ServerCog
   }
 };
@@ -657,6 +659,7 @@ const buildOverviewIssueItems = (hostRows: HostRowViewModel[], gpfsHealth: GpfsH
 };
 
 const OverviewSection = ({
+  features,
   hostRows,
   recentActions,
   queues,
@@ -665,6 +668,7 @@ const OverviewSection = ({
   onNavigateHosts,
   onNavigateSection
 }: {
+  features: Features;
   hostRows: HostRowViewModel[];
   recentActions: LogEntry[];
   queues: { queue_name: string; utilization: number; run: number; pend: number; max: number }[];
@@ -743,20 +747,22 @@ const OverviewSection = ({
         <div className="space-y-5">
           <Panel
             title="Priority Issues"
-            description="Only unavailable hosts, LIM-closed hosts, and major GPFS problems appear here."
+            description={features.gpfs ? "Unavailable hosts, LIM closures and major GPFS problems." : "Unavailable hosts and LIM closures."}
             actions={
               <div className="flex gap-2">
                 <button type="button" className="ops-button-ghost" onClick={() => onNavigateHosts('attention')}>
                   Hosts
                 </button>
-                <button type="button" className="ops-button-ghost" onClick={() => onNavigateSection('gpfs')}>
-                  GPFS
-                </button>
+                {features.gpfs && (
+                  <button type="button" className="ops-button-ghost" onClick={() => onNavigateSection('gpfs')}>
+                    GPFS
+                  </button>
+                )}
               </div>
             }
           >
             {priorityIssues.length === 0 ? (
-              <EmptyState title="No priority issues" description="Unavailable hosts, LIM closures, and major GPFS reasons will appear here." />
+              <EmptyState title="No priority issues" description="There are no priority issues in the latest data." />
             ) : (
               <div className="ops-table-shell">
                 <table className="ops-table">
@@ -813,106 +819,109 @@ const OverviewSection = ({
             )}
           </Panel>
 
-          <Panel
-            title="Infrastructure Signals"
-            description="Cluster-wide demand, compute pressure, storage health, and facility capacity."
-            actions={
-              infrastructureSummary?.enabled ? (
-                <button
-                  type="button"
-                  className="ops-button-ghost"
-                  onClick={() => setIsInfrastructureDialogOpen(true)}
-                  disabled={!infrastructureSummary.available}
-                >
-                  View details
-                </button>
-              ) : null
-            }
-          >
-            {!infrastructureSummary?.enabled ? (
-              <EmptyState title="Infrastructure source disabled" description="Enable the Grafana-backed summary to add cluster-wide infrastructure context here." />
-            ) : !infrastructureSummary.available || !infrastructure ? (
-              <EmptyState
-                title="Infrastructure source unavailable"
-                description={infrastructureSummary.errors[0] || 'The Grafana-backed infrastructure adapter is currently unavailable.'}
-              />
-            ) : (
-              <div className="ops-signal-grid">
-                <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'load'))}>
-                  <div className="ops-signal-card-title">Cluster Load</div>
-                  <div className="ops-signal-card-metrics">
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.jobs.running)}</strong>
-                      <span>running jobs</span>
+          {features.grafana && (
+            <Panel
+              title="Infrastructure Signals"
+              description="Cluster-wide demand, compute pressure, storage health, and facility capacity."
+              actions={
+                infrastructureSummary?.enabled ? (
+                  <button
+                    type="button"
+                    className="ops-button-ghost"
+                    onClick={() => setIsInfrastructureDialogOpen(true)}
+                    disabled={!infrastructureSummary.available}
+                  >
+                    View details
+                  </button>
+                ) : null
+              }
+            >
+              {!infrastructureSummary?.enabled ? (
+                <EmptyState title="Infrastructure source disabled" description="Enable the Grafana-backed summary to add cluster-wide infrastructure context here." />
+              ) : !infrastructureSummary.available || !infrastructure ? (
+                <EmptyState
+                  title="Infrastructure source unavailable"
+                  description={infrastructureSummary.errors[0] || 'The Grafana-backed infrastructure adapter is currently unavailable.'}
+                />
+              ) : (
+                <div className="ops-signal-grid">
+                  <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'load'))}>
+                    <div className="ops-signal-card-title">Cluster Load</div>
+                    <div className="ops-signal-card-metrics">
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.jobs.running)}</strong>
+                        <span>running jobs</span>
+                      </div>
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.jobs.pending)}</strong>
+                        <span>pending jobs</span>
+                      </div>
                     </div>
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.jobs.pending)}</strong>
-                      <span>pending jobs</span>
+                    <div className="ops-signal-card-footer">
+                      {formatInfrastructureNumber(infrastructure.capacity.activeUsers)} active users · {formatInfrastructureNumber(infrastructure.capacity.totalUsers)} total users
                     </div>
                   </div>
-                  <div className="ops-signal-card-footer">
-                    {formatInfrastructureNumber(infrastructure.capacity.activeUsers)} active users · {formatInfrastructureNumber(infrastructure.capacity.totalUsers)} total users
+
+                  <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'utilization'))}>
+                    <div className="ops-signal-card-title">Compute Usage</div>
+                    <div className="ops-signal-card-metrics">
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructurePercent(infrastructure.utilization.cpuPct)}</strong>
+                        <span>CPU used</span>
+                      </div>
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructurePercent(infrastructure.utilization.gpuPct)}</strong>
+                        <span>GPU used</span>
+                      </div>
+                    </div>
+                    <div className="ops-signal-card-footer">
+                      GPU memory {formatInfrastructurePercent(infrastructure.utilization.gpuMemPct)} · requested {formatInfrastructurePercent(infrastructure.utilization.gpuRequestedPct)}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'storage'))}
+                    disabled={!features.gpfs}
+                    onClick={() => onNavigateSection('gpfs')}
+                  >
+                    <div className="ops-signal-card-title">Storage Health</div>
+                    <div className="ops-signal-card-metrics">
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.storage.gpfsWaiters, 1)}</strong>
+                        <span>GPFS waiters</span>
+                      </div>
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.storage.isilonDownNodes)}</strong>
+                        <span>Storage alerts</span>
+                      </div>
+                    </div>
+                    <div className="ops-signal-card-footer">
+                      {formatInfrastructureNumber(infrastructure.storage.gpfsQuorumNodes)} quorum nodes · {formatInfrastructureNumber(infrastructure.storage.gpfsManagerNodes)} manager nodes
+                    </div>
+                    {features.gpfs && <div className="ops-signal-card-link">Open GPFS workspace</div>}
+                  </button>
+
+                  <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'facility'))}>
+                    <div className="ops-signal-card-title">Facility</div>
+                    <div className="ops-signal-card-metrics">
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.facility.powerKw)}</strong>
+                        <span>kW power</span>
+                      </div>
+                      <div className="ops-signal-card-metric">
+                        <strong>{formatInfrastructureNumber(infrastructure.capacity.totalNodes)}</strong>
+                        <span>total nodes</span>
+                      </div>
+                    </div>
+                    <div className="ops-signal-card-footer">
+                      {formatInfrastructureNumber(infrastructure.capacity.totalRamTb, 2)} TB RAM available across the cluster
+                    </div>
                   </div>
                 </div>
-
-                <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'utilization'))}>
-                  <div className="ops-signal-card-title">Compute Usage</div>
-                  <div className="ops-signal-card-metrics">
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructurePercent(infrastructure.utilization.cpuPct)}</strong>
-                      <span>CPU used</span>
-                    </div>
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructurePercent(infrastructure.utilization.gpuPct)}</strong>
-                      <span>GPU used</span>
-                    </div>
-                  </div>
-                  <div className="ops-signal-card-footer">
-                    GPU memory {formatInfrastructurePercent(infrastructure.utilization.gpuMemPct)} · requested {formatInfrastructurePercent(infrastructure.utilization.gpuRequestedPct)}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'storage'))}
-                  onClick={() => onNavigateSection('gpfs')}
-                >
-                  <div className="ops-signal-card-title">Storage Health</div>
-                  <div className="ops-signal-card-metrics">
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.storage.gpfsWaiters, 1)}</strong>
-                      <span>GPFS waiters</span>
-                    </div>
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.storage.isilonDownNodes)}</strong>
-                      <span>Storage alerts</span>
-                    </div>
-                  </div>
-                  <div className="ops-signal-card-footer">
-                    {formatInfrastructureNumber(infrastructure.storage.gpfsQuorumNodes)} quorum nodes · {formatInfrastructureNumber(infrastructure.storage.gpfsManagerNodes)} manager nodes
-                  </div>
-                  <div className="ops-signal-card-link">Open GPFS workspace</div>
-                </button>
-
-                <div className={infrastructureToneClass(getInfrastructureRowTone(infrastructure, 'facility'))}>
-                  <div className="ops-signal-card-title">Facility</div>
-                  <div className="ops-signal-card-metrics">
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.facility.powerKw)}</strong>
-                      <span>kW power</span>
-                    </div>
-                    <div className="ops-signal-card-metric">
-                      <strong>{formatInfrastructureNumber(infrastructure.capacity.totalNodes)}</strong>
-                      <span>total nodes</span>
-                    </div>
-                  </div>
-                  <div className="ops-signal-card-footer">
-                    {formatInfrastructureNumber(infrastructure.capacity.totalRamTb, 2)} TB RAM available across the cluster
-                  </div>
-                </div>
-              </div>
-            )}
-          </Panel>
+              )}
+            </Panel>
+          )}
         </div>
 
         <div className="space-y-5">
@@ -1162,7 +1171,7 @@ const MonitoringSection = ({
       <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)] gap-5">
         <Panel title="Active Sessions" description="Current host maintenance sessions with explicit operator context.">
           {sessions.length === 0 ? (
-            <EmptyState title="No active sessions" description="Start monitoring from the Hosts workspace when you need to drain or reboot nodes." />
+            <EmptyState title="No active sessions" description="Start monitoring from the Hosts workspace to drain nodes." />
           ) : (
             <div className="ops-table-shell">
               <table className="ops-table">
@@ -1701,7 +1710,7 @@ const ReportsSection = ({
   </div>
 );
 
-const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
+const OperationsConsole = ({ username, onLogout, features = coreFeatures }: ManageInterfaceProps) => {
   const {
     hostRows,
     monitoring,
@@ -1718,12 +1727,12 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
     lastUpdated,
     refreshData,
     refreshGpfs
-  } = useOperationsConsoleData();
+  } = useOperationsConsoleData(features.grafana);
   const { execute, output, isLoading: isCommandLoading, error: commandError, clearOutput } = useCommandExecution();
 
   const [activeSection, setActiveSection] = useState<SectionId>(() => {
     const stored = window.sessionStorage.getItem(STORAGE_KEY);
-    if (stored === 'overview' || stored === 'hosts' || stored === 'monitoring' || stored === 'gpfs' || stored === 'reports' || stored === 'hwState') {
+    if (stored === 'overview' || stored === 'hosts' || stored === 'monitoring' || (features.gpfs && stored === 'gpfs') || stored === 'reports' || (features.hardware && stored === 'hwState')) {
       return stored;
     }
     return 'overview';
@@ -1775,10 +1784,10 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
   }, [isSidebarCollapsed]);
 
   useEffect(() => {
-    if ((activeSection === 'overview' || activeSection === 'gpfs') && !gpfsHealth && !gpfsLoading && !gpfsError) {
+    if (features.gpfs && (activeSection === 'overview' || activeSection === 'gpfs') && !gpfsHealth && !gpfsLoading && !gpfsError) {
       void refreshGpfs({ silent: false });
     }
-  }, [activeSection, gpfsError, gpfsHealth, gpfsLoading, refreshGpfs]);
+  }, [features.gpfs, activeSection, gpfsError, gpfsHealth, gpfsLoading, refreshGpfs]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1884,7 +1893,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
   }, [filteredRows, hostActionSource, selectedHosts, validTypedHosts]);
 
   const commandMenuItems = useMemo<CommandMenuItem[]>(() => {
-    return [
+    const items: CommandMenuItem[] = [
       {
         id: 'nav-overview',
         group: 'Navigate',
@@ -1903,7 +1912,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
         id: 'nav-monitoring',
         group: 'Navigate',
         label: 'Monitoring',
-        description: 'Open active drain and reboot sessions.',
+        description: 'Open active maintenance sessions.',
         keywords: ['monitor', 'drain', 'reboot']
       },
       {
@@ -1984,7 +1993,12 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
         keywords: ['refresh', 'storage']
       }
     ];
-  }, []);
+    return items.filter(({ id }) => {
+      if (id === 'nav-hw-state') return features.hardware;
+      if (id === 'nav-gpfs' || id === 'refresh-gpfs') return features.gpfs;
+      return true;
+    });
+  }, [features.hardware, features.gpfs]);
 
   const runUserCommand = useCallback(
     async (commandOrPayload: string | object) => {
@@ -2027,7 +2041,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
   }, [detailRow, refreshSelectedHostJobs]);
 
   useEffect(() => {
-    if (!detailRow) {
+    if (!features.inventory || !detailRow) {
       setInventoryContext(null);
       setInventoryLoading(false);
       return;
@@ -2064,7 +2078,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
     return () => {
       cancelled = true;
     };
-  }, [detailRow]);
+  }, [features.inventory, detailRow]);
 
   const setManualConsole = useCallback((title: string, content: string, tone: 'info' | 'error' = 'info') => {
     setConsoleMessage({ title, content, tone });
@@ -2348,10 +2362,10 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
 
   const handleRefreshAll = useCallback(async () => {
     await refreshData();
-    if (activeSection === 'overview' || activeSection === 'gpfs') {
+    if (features.gpfs && (activeSection === 'overview' || activeSection === 'gpfs')) {
       await refreshGpfs({ silent: false, nodes: activeGpfsRefreshScope });
     }
-  }, [activeGpfsRefreshScope, activeSection, refreshData, refreshGpfs]);
+  }, [features.gpfs, activeGpfsRefreshScope, activeSection, refreshData, refreshGpfs]);
 
   const executePendingConfirmation = useCallback(async () => {
     if (!pendingConfirmation || isSubmittingConfirmation) {
@@ -2509,6 +2523,8 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
             </div>
             <nav className="ops-nav">
               {(Object.keys(SECTION_META) as SectionId[]).map((section) => {
+                if (section === 'gpfs' && !features.gpfs) return null;
+                if (section === 'hwState' && !features.hardware) return null;
                 const sectionMeta = SECTION_META[section];
                 const SectionIcon = sectionMeta.icon;
 
@@ -2561,6 +2577,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
 
           {!isLoading && activeSection === 'overview' ? (
             <OverviewSection
+              features={features}
               hostRows={hostRows}
               recentActions={history}
               queues={queues}
@@ -2902,7 +2919,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
                       </div>
                     ) : null}
 
-                    {hostActionType === 'monitor' ? (
+                    {features.tower && hostActionType === 'monitor' ? (
                       <div className="space-y-2">
                         <label className="ops-checkbox-row">
                           <input
@@ -3014,96 +3031,98 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
                         </button>
                       </div>
 
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="ops-subheading">Asset context</div>
-                          <div className="flex flex-wrap items-center justify-end gap-3">
-                            {inventoryContext?.linkUrl ? (
-                              <a
-                                href={inventoryContext.linkUrl}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="inline-flex items-center gap-1 text-sm text-blue-300 transition hover:text-blue-200 light:text-sky-700 light:hover:text-sky-800"
-                              >
-                                Open in Inventory
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            ) : null}
-                            {bmcUrl ? (
-                              <a
-                                href={bmcUrl}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="inline-flex items-center gap-1 text-sm text-blue-300 transition hover:text-blue-200 light:text-sky-700 light:hover:text-sky-800"
-                              >
-                                Open BMC
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            ) : null}
+                      {features.inventory && (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="ops-subheading">Asset context</div>
+                            <div className="flex flex-wrap items-center justify-end gap-3">
+                              {inventoryContext?.linkUrl ? (
+                                <a
+                                  href={inventoryContext.linkUrl}
+                                  target="_blank"
+                                  rel="noreferrer noopener"
+                                  className="inline-flex items-center gap-1 text-sm text-blue-300 transition hover:text-blue-200 light:text-sky-700 light:hover:text-sky-800"
+                                >
+                                  Open in Inventory
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              ) : null}
+                              {bmcUrl ? (
+                                <a
+                                  href={bmcUrl}
+                                  target="_blank"
+                                  rel="noreferrer noopener"
+                                  className="inline-flex items-center gap-1 text-sm text-blue-300 transition hover:text-blue-200 light:text-sky-700 light:hover:text-sky-800"
+                                >
+                                  Open BMC
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              ) : null}
+                            </div>
                           </div>
-                        </div>
 
-                        {inventoryLoading ? (
-                          <LoadingState label="Loading asset metadata…" />
-                        ) : !inventoryContext?.enabled ? (
-                          <EmptyState title="Inventory integration disabled" description="Inventory metadata is not configured for this environment." />
-                        ) : !inventoryContext.available ? (
-                          <div className="ops-banner">{inventoryContext.error || 'Inventory metadata is temporarily unavailable.'}</div>
-                        ) : !inventoryContext.found || !inventoryContext.context ? (
-                          <EmptyState title="No inventory record found" description="Inventory does not currently have a matching asset record for this host." />
-                        ) : (
-                          <div className="grid grid-cols-2 gap-3">
-                            <div className="ops-key-value">
-                              <span>Inventory status</span>
-                              <strong>
-                                {inventoryContext.context.status || 'Unknown'}
-                                {inventoryContext.context.statusSource ? ` · ${inventoryContext.context.statusSource}` : ''}
-                              </strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Lifecycle</span>
-                              <strong>{inventoryContext.context.archived ? 'Archived' : 'Active'}</strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Rack</span>
-                              <strong>
-                                {inventoryContext.context.rack || 'Unknown'}
-                                {inventoryContext.context.rackPlace ? ` · ${inventoryContext.context.rackPlace}` : ''}
-                              </strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Room / cage</span>
-                              <strong>
-                                {[inventoryContext.context.roomName, inventoryContext.context.cageName].filter(Boolean).join(' · ') || 'Not recorded'}
-                              </strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Platform</span>
-                              <strong>
-                                {[inventoryContext.context.manufacturer, inventoryContext.context.modelName].filter(Boolean).join(' · ') || 'Not recorded'}
-                              </strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Serial</span>
-                              <strong>{inventoryContext.context.serialNumber || 'Not recorded'}</strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Chassis</span>
-                              <strong>{inventoryContext.context.dcimChassis || 'Not recorded'}</strong>
-                            </div>
-                            <div className="ops-key-value">
-                              <span>Last seen</span>
-                              <strong>{inventoryContext.context.lastSeen ? formatRelativeTime(inventoryContext.context.lastSeen) : 'Unknown'}</strong>
-                            </div>
-                            {inventoryContext.context.archived && inventoryContext.context.archiveReason ? (
-                              <div className="ops-key-value col-span-2">
-                                <span>Archive reason</span>
-                                <strong>{inventoryContext.context.archiveReason}</strong>
+                          {inventoryLoading ? (
+                            <LoadingState label="Loading asset metadata…" />
+                          ) : !inventoryContext?.enabled ? (
+                            <EmptyState title="Inventory integration disabled" description="Inventory metadata is not configured for this environment." />
+                          ) : !inventoryContext.available ? (
+                            <div className="ops-banner">{inventoryContext.error || 'Inventory metadata is temporarily unavailable.'}</div>
+                          ) : !inventoryContext.found || !inventoryContext.context ? (
+                            <EmptyState title="No inventory record found" description="Inventory does not currently have a matching asset record for this host." />
+                          ) : (
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="ops-key-value">
+                                <span>Inventory status</span>
+                                <strong>
+                                  {inventoryContext.context.status || 'Unknown'}
+                                  {inventoryContext.context.statusSource ? ` · ${inventoryContext.context.statusSource}` : ''}
+                                </strong>
                               </div>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
+                              <div className="ops-key-value">
+                                <span>Lifecycle</span>
+                                <strong>{inventoryContext.context.archived ? 'Archived' : 'Active'}</strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Rack</span>
+                                <strong>
+                                  {inventoryContext.context.rack || 'Unknown'}
+                                  {inventoryContext.context.rackPlace ? ` · ${inventoryContext.context.rackPlace}` : ''}
+                                </strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Room / cage</span>
+                                <strong>
+                                  {[inventoryContext.context.roomName, inventoryContext.context.cageName].filter(Boolean).join(' · ') || 'Not recorded'}
+                                </strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Platform</span>
+                                <strong>
+                                  {[inventoryContext.context.manufacturer, inventoryContext.context.modelName].filter(Boolean).join(' · ') || 'Not recorded'}
+                                </strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Serial</span>
+                                <strong>{inventoryContext.context.serialNumber || 'Not recorded'}</strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Chassis</span>
+                                <strong>{inventoryContext.context.dcimChassis || 'Not recorded'}</strong>
+                              </div>
+                              <div className="ops-key-value">
+                                <span>Last seen</span>
+                                <strong>{inventoryContext.context.lastSeen ? formatRelativeTime(inventoryContext.context.lastSeen) : 'Unknown'}</strong>
+                              </div>
+                              {inventoryContext.context.archived && inventoryContext.context.archiveReason ? (
+                                <div className="ops-key-value col-span-2">
+                                  <span>Archive reason</span>
+                                  <strong>{inventoryContext.context.archiveReason}</strong>
+                                </div>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       <div>
                         <div className="ops-subheading">Running jobs</div>
@@ -3232,7 +3251,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
           ) : null}
 
           {activeSection === 'hwState' ? (
-            <HwStateSection active={activeSection === 'hwState'} onSelectHost={handleNavigateToHost} />
+            <HwStateSection active canRefresh={features.hardwareRefresh} onSelectHost={handleNavigateToHost} />
           ) : null}
 
           {shouldShowCommandConsole ? (
@@ -3294,7 +3313,7 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
               <div className="space-y-4">
                 {pendingConfirmation.kind === 'host' ? (
                   <>
-                    {pendingConfirmation.action === 'monitor' ? (
+                    {features.tower && pendingConfirmation.action === 'monitor' ? (
                       <div className="space-y-2">
                         <div className="ops-subheading">Completion behavior</div>
                         <label className="ops-checkbox-row">
@@ -3337,14 +3356,16 @@ const OperationsConsole = ({ username, onLogout }: ManageInterfaceProps) => {
                         <span>Affected hosts</span>
                         <strong>{formatHostCount(pendingConfirmation.hosts.length)}</strong>
                       </div>
-                      <div className="ops-key-value">
-                        <span>Reboot</span>
-                        <strong>{pendingConfirmation.reboot ? 'Requested' : 'No'}</strong>
-                      </div>
-                      <div className="ops-key-value">
-                        <span>Reopen after reboot</span>
-                        <strong>{pendingConfirmation.reboot ? (pendingConfirmation.openAfterReboot ? 'Yes' : 'No') : 'N/A'}</strong>
-                      </div>
+                      {features.tower && pendingConfirmation.action === 'monitor' && (<>
+                        <div className="ops-key-value">
+                          <span>Reboot</span>
+                          <strong>{pendingConfirmation.reboot ? 'Requested' : 'No'}</strong>
+                        </div>
+                        <div className="ops-key-value">
+                          <span>Reopen after reboot</span>
+                          <strong>{pendingConfirmation.reboot ? (pendingConfirmation.openAfterReboot ? 'Yes' : 'No') : 'N/A'}</strong>
+                        </div>
+                      </>)}
                     </div>
                     {pendingConfirmation.reason ? (
                       <div className="ops-banner">

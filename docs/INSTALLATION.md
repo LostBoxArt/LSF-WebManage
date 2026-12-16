@@ -8,6 +8,8 @@ The examples use `/opt/lsf-webmanage` and a dedicated unprivileged account named
 
 ## Prepare the checkout
 
+Start with [LSF only](FEATURES.md). The two report directories and `MANAGE_BASE` in the example below are optional. When upgrading from alpha.2, review the [new switches](FEATURES.md#upgrading-from-007-alpha2) before restarting.
+
 Use the [quickstart](../README.md#quickstart) in a new checkout. Build as an unprivileged release owner. Use `npm ci` on the target OS and architecture because SQLite has a native binding. Keep source, scripts, dependencies and the unit read-only for the service account. If using the example layout, place the checkout under `/opt/lsf-webmanage` before installing the unit.
 
 For systemd, edit the protected `.env` created during setup. Replace these entries in place. Keep the generated signing secret and local hash.

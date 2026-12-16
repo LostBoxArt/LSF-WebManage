@@ -23,13 +23,20 @@ describe('createReportScheduler', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('starts the power scheduler with only the schedule switch', () => {
+  it('starts an enabled power schedule with a generator', () => {
     vi.useFakeTimers();
     const refresh = vi.fn();
     const scheduler = createReportScheduler('Power', refresh);
-    scheduler.start({ scheduleEnabled: true, scheduleIntervalMs: 900000 });
+    scheduler.start({ enabled: true, canRefresh: true, scheduleEnabled: true, scheduleIntervalMs: 900000 });
     expect(refresh).toHaveBeenCalledOnce();
     scheduler.stop();
+  });
+
+  it('never starts a collector when serving read-only files', () => {
+    const refresh = vi.fn();
+    const scheduler = createReportScheduler('Test', refresh);
+    scheduler.start({ enabled: true, canRefresh: false, scheduleEnabled: true, scheduleIntervalMs: 1000 });
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it('does nothing when disabled', () => {

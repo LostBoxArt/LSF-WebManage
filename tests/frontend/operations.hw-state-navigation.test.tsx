@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildHostRows } from '../../src/lib/operations';
 import type { HostStatusRecord } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 // vi.hoisted so the mock factories below (which are hoisted above module scope)
@@ -158,8 +159,17 @@ afterEach(() => {
 });
 
 describe('HW State -> Hosts navigation', () => {
-  it('switches to the Hosts section when a host is clicked', async () => {
+  it.each(['hwState', 'gpfs'])('ignores a saved %s tab when disabled', (section) => {
+    window.sessionStorage.setItem('ops-active-section', section);
     render(<OperationsConsole username="tester" onLogout={vi.fn()} />);
+    expect(screen.getByText('Priority Issues')).toBeTruthy();
+    expect(screen.queryByText('GPFS')).toBeNull();
+    expect(screen.queryByText('HW State')).toBeNull();
+    expect(screen.queryByText('Infrastructure Signals')).toBeNull();
+  });
+
+  it('switches to the Hosts section when a host is clicked', async () => {
+    render(<OperationsConsole features={{ ...coreFeatures, hardware: true, hardwareRefresh: true }} username="tester" onLogout={vi.fn()} />);
 
     // Starts on HW State.
     expect(screen.getByRole('button', { name: 'node002' })).toBeTruthy();
@@ -167,10 +177,12 @@ describe('HW State -> Hosts navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'node002' }));
 
     await waitFor(() => expect(screen.getByText('Host Workspace')).toBeTruthy());
+    expect(screen.queryByText('Asset context')).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/inventory-context/'), expect.anything());
   });
 
   it('narrows the Hosts table to the clicked host and checks it', async () => {
-    render(<OperationsConsole username="tester" onLogout={vi.fn()} />);
+    render(<OperationsConsole features={{ ...coreFeatures, hardware: true, hardwareRefresh: true }} username="tester" onLogout={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'node002' }));
 
@@ -188,7 +200,7 @@ describe('HW State -> Hosts navigation', () => {
   });
 
   it('opens the host detail pane for the clicked host', async () => {
-    render(<OperationsConsole username="tester" onLogout={vi.fn()} />);
+    render(<OperationsConsole features={{ ...coreFeatures, hardware: true, hardwareRefresh: true }} username="tester" onLogout={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'node003' }));
 
@@ -200,12 +212,14 @@ describe('HW State -> Hosts navigation', () => {
   });
 
   it('clears any active preset filter so the host cannot be hidden', async () => {
-    render(<OperationsConsole username="tester" onLogout={vi.fn()} />);
+    render(<OperationsConsole features={{ ...coreFeatures, hardware: true, hardwareRefresh: true }} username="tester" onLogout={vi.fn()} />);
 
     // node003 is closed_Full; navigating to it must not leave a conflicting preset.
     fireEvent.click(screen.getByRole('button', { name: 'node003' }));
 
     await waitFor(() => expect(screen.getByText('Host Workspace')).toBeTruthy());
+    expect(screen.queryByText('Asset context')).toBeNull();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('/inventory-context/'), expect.anything());
 
     const allPreset = screen.getByRole('button', { name: 'All hosts' });
     expect(allPreset.className).toContain('is-active');

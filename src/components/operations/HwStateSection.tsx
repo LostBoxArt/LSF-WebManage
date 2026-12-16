@@ -126,9 +126,11 @@ const matchesFilter = (host: HwStateHost, filter: HealthFilter) => {
 
 const HwStateSection = ({
   active,
+  canRefresh = true,
   onSelectHost
 }: {
   active: boolean;
+  canRefresh?: boolean;
   onSelectHost?: (hostname: string) => void;
 }) => {
   const { data, hosts, summary, isLoading, isRefreshing, error, collectNow } = useHwStateData(active);
@@ -244,8 +246,8 @@ const HwStateSection = ({
 
       <Panel
         title="Hardware State"
-        description="Health, power and access reported by HPE OneView, Dell OpenManage Enterprise and Lenovo XClarity. Select a host to manage it in the Hosts workspace."
-        actions={panelActions}
+        description="Health, power and access from the latest hardware snapshot. Select a host to manage it in the Hosts workspace."
+        actions={canRefresh ? panelActions : null}
       >
         <div className="flex flex-wrap items-center gap-3 pb-4">
           <div className="ops-segmented">
@@ -277,7 +279,7 @@ const HwStateSection = ({
             title="No matching hosts"
             description={
               hosts.length === 0
-                ? 'No hardware state snapshot is available yet. Try Refresh to poll the vendor managers.'
+                ? 'No hardware state snapshot is available yet.'
                 : 'No hosts match the current filter and search.'
             }
           />

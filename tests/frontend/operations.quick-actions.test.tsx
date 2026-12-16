@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHostRows } from '../../src/lib/operations';
 import type { ClosedHostRecord, HostStatusRecord } from '../../src/types/operations';
+import { coreFeatures } from '../../src/lib/features';
 import OperationsConsole from '../../src/components/operations/OperationsConsole';
 
 const executeMock = vi.fn(async () => '');
@@ -169,7 +170,7 @@ describe('operations quick actions', () => {
   });
 
   it('starts with no default destructive host action selected', () => {
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, tower: true }} username="admin" onLogout={() => undefined} />);
 
     expect(screen.getByText('Host Actions')).toBeTruthy();
     expect(screen.queryByLabelText('Reason')).toBeNull();
@@ -179,7 +180,7 @@ describe('operations quick actions', () => {
   });
 
   it('does not reuse a stale staged reason for quick monitor actions', () => {
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, tower: true }} username="admin" onLogout={() => undefined} />);
 
     expect(screen.getByText('Host Workspace')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'All hosts' }));
@@ -200,7 +201,7 @@ describe('operations quick actions', () => {
   });
 
   it('shows fast close action for selected rows instead of forcing filtered bulk defaults', () => {
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, tower: true }} username="admin" onLogout={() => undefined} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'All hosts' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select node001' }));
@@ -212,7 +213,7 @@ describe('operations quick actions', () => {
   });
 
   it('allows row-level monitor actions to choose reboot and reopen behavior', async () => {
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, tower: true }} username="admin" onLogout={() => undefined} />);
 
     const hostRow = screen.getByText('node002').closest('tr');
     expect(hostRow).toBeTruthy();
@@ -251,7 +252,7 @@ describe('operations quick actions', () => {
         : { hostname: 'node003', jobs: [], count: 0 }
     }));
     vi.stubGlobal('fetch', fetchMock);
-    render(<OperationsConsole username="admin" onLogout={() => undefined} />);
+    render(<OperationsConsole features={{ ...coreFeatures, tower: true }} username="admin" onLogout={() => undefined} />);
 
     const hostRow = screen.getByText('node003').closest('tr');
     expect(hostRow).toBeTruthy();

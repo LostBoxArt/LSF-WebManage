@@ -45,7 +45,7 @@ produce permanent false "unmanaged" rows.
 Physical hosts that no vendor manager knows about *are* still listed, with health
 `unmanaged` — that is a deliberate gap indicator.
 
-If Inventory is unavailable, classification degrades to rule 1 only: unmanaged
+With Inventory off, only vendor-reported cluster hosts appear. If enabled Inventory is unavailable, unmanaged
 physical hosts are temporarily absent rather than wrongly listed, and the run
 logs `WARNING Inventory unavailable: unmanaged-host detection is degraded`.
 
@@ -63,7 +63,7 @@ TLS verification is enabled by default. Install the relevant CA certificates.
 Use `VENDOR_INSECURE_SKIP_TLS_VERIFY=true` only in isolated test environments.
 
 A failure in one vendor is recorded in the snapshot's `vendors` block and shown
-as a "Partial data" banner in the UI; it does not fail the run. If *all three*
+as a "Partial data" banner in the UI; it does not fail the run. If *all selected managers*
 fail, no snapshot is written and the previous one stays in place.
 
 ## Status normalization
@@ -112,6 +112,8 @@ same key across every layer.
 
 ## Configuration
 
+See [single-vendor and read-only setups](FEATURES.md). Only managers with complete credentials participate. With no credentials and the bundled generator, the server reads existing snapshots and skips both automatic and manual collection.
+
 `config.hardware` in `src/server/config/server.config.js`:
 
 | Env var | Default | Purpose |
@@ -134,7 +136,7 @@ Check the last run:
 grep -a "HW STATE\|hardware state" /var/log/lsf-webmanage/detailed.log | tail -20
 ```
 
-A healthy cycle looks like:
+A healthy cycle with all three managers enabled looks like this.
 
 ```
 Collecting HPE OneView hardware state...

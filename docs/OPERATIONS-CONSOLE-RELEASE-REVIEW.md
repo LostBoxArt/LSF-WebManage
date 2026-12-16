@@ -15,6 +15,7 @@ Use this checklist on a disposable staging installation before a rollout. For ea
 | --- | --- | --- |
 | Installation | Start as the service user with protected directories. Check liveness, readiness and startup with a missing secret. | Healthy installation is ready. Missing secret prevents startup. |
 | Login | Try a wrong password, a local user, allowed and disallowed groups, reload and sign out. | Exact group policy, session persistence and denial after logout. |
+| LSF only | Start with the [default feature settings](FEATURES.md), sign in and inspect a host. | No storage or hardware tabs, asset panel, infrastructure requests or reboot controls. |
 | Shell | Use navigation, command menu, refresh, keyboard focus, escape and theme controls. | Visible feedback, clear focus and no duplicate submissions. |
 | Overview | Compare counts and drill-down lists with LSF. Disconnect a telemetry provider. | Free means open with zero running jobs. Missing telemetry remains visible as unavailable. |
 | Hosts | Search, sort, change filters, select two rows, focus a third and cancel review. | Confirmed scope matches intended rows. Cancellation issues no command. |

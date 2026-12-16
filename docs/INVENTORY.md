@@ -78,11 +78,10 @@ Errors are tolerated: any non-2xx, timeout or malformed body marks the panel
 | `INVENTORY_TIMEOUT_MS` | Request timeout (default 5000) |
 | `INVENTORY_CACHE_TTL_MS` | Per-host cache TTL (default 60000) |
 
-Leaving any of the first three empty disables the feature — the UI then hides
-the inventory panel and the API returns
+With `INVENTORY_ENABLED=false` the console hides the asset panel and the API returns
 `{ "enabled": false, "available": false, "found": false, "context": null }`.
 
-The Python hardware collector uses the Inventory URL and credential independently of the browser switch. Leave the credentials unset to disable collector enrichment. Without this classification, physical machines absent from all vendor managers cannot be distinguished from VMs. Power collection uses the LSF host list directly.
+The same switch controls Python hardware enrichment. When off, the collector skips Inventory even if credentials remain set. Without this classification, physical machines absent from all vendor managers cannot be distinguished from VMs. Power collection uses the LSF host list directly.
 
 ## Implementing a compatible endpoint yourself
 
