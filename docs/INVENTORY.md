@@ -1,6 +1,6 @@
 # Inventory integration (optional)
 
-This repository includes an optional client. Supply a compatible read-only endpoint or leave it disabled. LSF determines fleet membership.
+This repository includes an optional client. [LSF-Inventory](https://github.com/LostBoxArt/LSF-Inventory) implements the endpoint below; any service with a compatible read-only endpoint works too. Leave it disabled if you have neither. LSF determines fleet membership.
 
 ## What it does
 

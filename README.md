@@ -98,7 +98,7 @@ The default install needs only an LSF client. Everything else is switched on one
 | Usage reports and CSV export | Hardware state and power reports · `HW_STATE_ENABLED`, `POWER_REPORT_ENABLED` |
 | Local admin plus Unix group sign-in | Zabbix-triggered drains · `ZABBIX_ENABLED` |
 | Terminal client | Email and webhooks · `EMAIL_ENABLED`, `WEBHOOK_ENABLED` |
-| HTTP API for your own scripts | Grafana tiles and Inventory asset details · `GRAFANA_INFRA_ENABLED`, `INVENTORY_ENABLED` |
+| HTTP API for your own scripts | Grafana tiles and [LSF-Inventory](https://github.com/LostBoxArt/LSF-Inventory) asset details · `GRAFANA_INFRA_ENABLED`, `INVENTORY_ENABLED` |
 
 ## Quickstart
 
