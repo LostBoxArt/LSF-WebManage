@@ -38,4 +38,6 @@ node TUI/bin/manage-cli.js --help
 
 `npm run test:ci` runs lint and Vitest coverage. Use `npm test -- tests/server/lsf-commands.test.js` for a focused run or `npm run test:watch` while editing. The build runs TypeScript project compilation and Vite. See [test scope](../tests/README.md) and [CI](../.github/workflows/ci.yml).
 
-Review `git status --short` and `git diff --check`. Commit source, manuals and intentional lockfile changes only. Follow the [staging checklist](STAGING-CHECKLIST.md) before deploying. For service installation use [the Linux guide](INSTALLATION.md).
+Review `git status --short` and `git diff --check`. Commit source, manuals and intentional lockfile changes only. Follow the [staging checklist](STAGING-CHECKLIST.md) before deploying.
+
+To publish a release, bump both package versions, date the changelog entry, commit and tag `v<version>`. Then attach `git archive --format=zip --prefix=LSF-WebManage-<version>/ -o LSF-WebManage-<version>.zip v<version>` and `dist-manual/Manual.html` from `npm run build:manual` at the tag. For service installation use [the Linux guide](INSTALLATION.md).

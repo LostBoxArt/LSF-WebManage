@@ -56,5 +56,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build offline manual
+        run: npm run build:manual
+
       - name: Check first login and read-only reports without integrations
         run: python3 tests/quickstart.py

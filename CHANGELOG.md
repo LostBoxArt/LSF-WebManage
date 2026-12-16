@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
-## [Unreleased]
+## [0.0.7-alpha.4] - 2026-12-16
 
 - Added `TOWER_API_PREFIX` so reboot workflows work with AWX and classic Tower (`/api/v2`) as well as Ansible Automation Platform (default `/api/controller/v2`).
 - `POST /api/execute` returns 400 instead of 500 for an empty host list or a missing close or monitor reason.
@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Approved the native install scripts for bcrypt, sqlite3 and esbuild so newer npm releases keep building them.
 - Renamed `WEB_MANAGE_LOCAL_ADMIN_USERNAME`, `WEB_MANAGE_LOCAL_ADMIN_PASSWORD_HASH`, `WEB_MANAGE_CONFIG` and `MANAGE_BASE` to `LOCAL_ADMIN_USERNAME`, `LOCAL_ADMIN_PASSWORD_HASH`, `LSF_WEBMANAGE_CONFIG` and `LSF_WEBMANAGE_URL`. The old names still work. `npm run setup-admin` rewrites an old hash line under the new name.
 - The environment template now uses the code defaults under `./data` for logs and report snapshots, so features enabled after the quickstart write to a writable directory.
+- Added `npm run build:manual` to generate the offline `Manual.html`; CI fails on a broken manual link.
 - Shortened the theming guide to the project's own tokens, primitives and review checklist.
 - Renamed manuals: `POWER.md`, `ZABBIX.md`, `ZABBIX-WEBHOOK.md` and `STAGING-CHECKLIST.md`. Corrected several documented status codes and defaults.
 

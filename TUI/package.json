@@ -1,6 +1,6 @@
 {
   "name": "lsf-webmanage-cli",
-  "version": "0.0.7-alpha.3",
+  "version": "0.0.7-alpha.4",
   "description": "Modern CLI for HPC infrastructure management",
   "main": "bin/manage-cli.js",
   "bin": {
