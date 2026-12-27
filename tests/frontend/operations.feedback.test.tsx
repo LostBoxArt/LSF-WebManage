@@ -179,6 +179,12 @@ describe('operations feedback states', () => {
 
     expect((screen.getByRole('button', { name: 'Stopping…' }) as HTMLButtonElement).disabled).toBe(true);
 
+    const { host: hostname, id: sessionId } = viewState.sessions[0];
+    expect(fetch).toHaveBeenCalledWith('/api/stop-host-monitoring', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ hostname, sessionId })
+    }));
+
     resolveStop({ message: 'Stopped' });
 
     await waitFor(() => {

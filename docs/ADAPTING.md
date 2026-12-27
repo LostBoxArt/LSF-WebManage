@@ -66,7 +66,7 @@ Set `GRAFANA_INFRA_ENABLED=false` to skip queries. Use HTTPS, a read-only creden
 
 | Capability | Enable and verify |
 | --- | --- |
-| Automated reboot | [Tower workflow](MONITORING.md#tower-workflow). Supply the template, API token and separate callback secret. Manual drains work without Tower. |
+| Automated reboot | [Tower workflow](MONITORING.md#tower-workflow). Grant the API token permission to launch the template and read its workflow jobs. Set a separate callback secret. Manual drains work without Tower. |
 | Email and webhook transport | [Delivery settings](NOTIFICATIONS.md). Confirm routing and actual receipt. |
 | Inbound monitoring | [Zabbix](ZABBIX.md). Choose node or central origin before testing. |
 | Asset context | [Inventory](INVENTORY.md). Use an endpoint implementing the documented lookup contract. |

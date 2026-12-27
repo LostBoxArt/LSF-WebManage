@@ -16,8 +16,8 @@ flowchart LR
   Commands --> SSH[GPU hosts]
   Express --> Maintenance
   Maintenance --> LSF
-  Maintenance --> Tower
-  Tower -->|Callback| Express
+  Maintenance -->|Launch and poll workflow| Tower
+  Tower -->|Informational callback| Express
   Zabbix -->|Key| Express
   Express --> Reports
   Reports --> Collectors[Python collectors]
@@ -54,7 +54,7 @@ The client periodically fetches state. The logs endpoint also offers server-sent
 | `LOG_DIR` | Action log, detailed diagnostics and notification history. |
 | `HW_STATE_REPORT_DIR` and `POWER_REPORT_DIR` | JSON hardware snapshots and CSV measurements from separate Python processes. |
 
-The maintenance manager checks `RUN`, persists transitions and reconciles Tower jobs. Collector refreshes share in-flight work per scope. Inventory and Grafana use short-lived in-memory caches. Filesystem state and controller actions are separate operations. After a crash check the external job before retrying. See [upgrade and recovery](INSTALLATION.md#upgrade-and-rollback).
+The maintenance manager checks the current session after each lookup. It requires one matching `closed_Adm` host with `RUN = 0` before completing a drain or launching a reboot. It persists transitions and polls the workflow ID returned at launch. Even after restart, a pending reopen needs a fresh success result from the controller. Collector refreshes share in-flight work per scope. Inventory and Grafana use short-lived in-memory caches. Filesystem state and controller actions are separate operations. After a crash check the external job before retrying. See [upgrade and recovery](INSTALLATION.md#upgrade-and-rollback).
 
 ## Extension points
 

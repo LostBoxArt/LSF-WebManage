@@ -44,6 +44,8 @@ const buildHealthApp = async ({ logsAccessible = true, lsfHealthy = true } = {})
         enabled: false
       },
       tower: {
+        enabled: true,
+        callbackToken: 'test-only',
         lsfInitializationDelay: 1000
       }
     }
@@ -66,6 +68,7 @@ const buildHealthApp = async ({ logsAccessible = true, lsfHealthy = true } = {})
   vi.doMock('../../src/server/utils/hostMonitoringManager.js', () => ({
     default: {
       getSession: vi.fn(() => null),
+      saveState: vi.fn(),
       scheduleReopen: vi.fn(() => false),
       sendCompletionNotification: vi.fn(async () => undefined),
       finalizeSession: vi.fn()
@@ -78,16 +81,31 @@ const buildHealthApp = async ({ logsAccessible = true, lsfHealthy = true } = {})
   app.use(express.json());
   app.use('/api/health', healthRouter);
 
-  return { app, accessMock, executeShellCommandMock };
+  const { default: manager } = await import('../../src/server/utils/hostMonitoringManager.js');
+  return { app, manager, accessMock, executeShellCommandMock };
 };
 
 describe('health routes', () => {
+  it.each([15, 14, undefined])('acknowledges callback %s without authorizing a reopen', async id => {
+    const { app, manager } = await buildHealthApp();
+    const session = { status: 'rebooting', towerJobId: 15, towerStatus: 'running', shouldOpen: true };
+    manager.getSession.mockReturnValue(session);
+    await request(app).post('/api/health/tower/callback').set('x-callback-token', 'test-only')
+      .send({ host: 'node001', rebooted: true, changed: true, failed: false, tower_JOBID: id }).expect(200);
+    expect(session.towerJobId).toBe(15);
+    expect(session.towerStatus).toBe('running');
+    expect(manager.scheduleReopen).not.toHaveBeenCalled();
+    expect(manager.finalizeSession).not.toHaveBeenCalled();
+    expect(Boolean(session.towerCallbackReceivedAt)).toBe(id === 15);
+  });
+
   it('returns service health on /', async () => {
     const { app } = await buildHealthApp();
     const response = await request(app).get('/api/health');
 
     expect(response.status).toBe(200);
     expect(response.body.status).toBe('ok');
+    expect(response.body.version).toBe((await import('../../package.json')).default.version);
     expect(response.body).toHaveProperty('uptime');
     expect(response.body).toHaveProperty('timestamp');
   });

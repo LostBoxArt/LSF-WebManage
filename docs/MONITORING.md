@@ -21,13 +21,17 @@ From **Hosts**, select the intended hosts, choose monitoring, specify a reason a
 | Condition | Behavior and operator action |
 | --- | --- |
 | `active` with `RUN > 0` | Wait. Identify remaining jobs with `bjobs -u all -m node001 -r`. |
-| Missing or invalid `RUN` | Check the LSF response. A failed lookup cannot establish an empty host. |
-| `RUN = 0`, no reboot | Session completes. The host stays closed for manual work. |
-| `RUN = 0`, reboot requested | Submit Tower workflow. Inspect job ID and `rebooting` state. |
+| Missing, ambiguous or invalid `RUN` | Check the LSF response. A failed lookup cannot establish an empty host. |
+| `closed_Adm` and `RUN = 0`, no reboot | Session completes. The host stays closed for manual work. |
+| `closed_Adm` and `RUN = 0`, reboot requested | Submit Tower workflow. Inspect job ID and `rebooting` state. |
 | Successful reboot | If reopen is enabled, allow the fixed six-minute initialization delay and the next loop. Otherwise verify the host remains closed. |
 | Failed, cancelled or timed out | Inspect both scheduler and automation before taking further action. |
 
-`NJOBS` includes jobs that may be suspended. The automation uses only `RUN`. Check suspended work and non-LSF processes before choosing automatic reboot. `MONITORING_TIMEOUT_MS` defaults to 1209600000 (14 days). Replacing an active session preserves a previously requested reboot and a previously disabled reopen.
+`NJOBS` includes jobs that may be suspended. The automation uses only `RUN`. Completion requires a single matching host with a valid zero counter and `closed_Adm`. Check suspended work and non-LSF processes before choosing automatic reboot. `MONITORING_TIMEOUT_MS` defaults to 1209600000 (14 days).
+
+LSF supplies the scheduler name for the maintenance session. Case variants and short names resolve to a matching qualified name. If a short name matches multiple sessions, use the fully qualified name. Separate fully qualified names in different domains remain distinct. At startup, conflicting saved aliases move to failed history before a drain or reopen can run. Verify any previously submitted controller jobs manually.
+
+A repeat request may restart an active drain only with the same reboot choice and, when rebooting, the same reopen choice. A reboot or pending reopen cannot be replaced. To change the plan, check LSF and Tower, cancel the original tracking session and submit the new plan explicitly. Cancelling tracking cannot undo a command already sent to LSF or Tower.
 
 ## Tower workflow
 
@@ -40,9 +44,13 @@ From **Hosts**, select the intended hosts, choose monitoring, specify a reason a
 {"host":"node001.example.org","tower_JOBID":123,"changed":true,"rebooted":true,"failed":false,"elapsed":83}
 ```
 
-The job ID may be sent as `tower_JOBID`, `workflow_job` or `id`. The service strips a matching configured domain from callback hosts. Keep the spelling consistent with the stored host. A disabled integration returns 503 and bad callback credentials return 401. An HTTP acknowledgement alone does not establish that LSF reopened the node. Confirm session status and the actual host state. The loop also reconciles known jobs against the controller after restarts or missed callbacks.
+The job ID may be sent as `tower_JOBID`, `workflow_job` or `id`. The service strips a matching configured domain from callback hosts. Keep the spelling consistent with the stored host. A disabled integration returns 503 and bad callback credentials return 401. An HTTP acknowledgement alone does not establish that LSF reopened the node. Confirm session status and the actual host state.
+
+The callback records receipt for a matching workflow ID. Only a successful controller lookup for the workflow recorded at launch can authorize reopening. The service checks again when the delay expires, including after a restart. If the controller is unavailable or returns a different job ID, the host stays closed. Check the workflow manually if its ID is missing. After reopening, the service checks LSF up to three times. Only `ok`, `closed_Full` or `closed_Busy` confirms that the administrative closure cleared. An unverified reopen is recorded as failed.
 
 ## Recovery
+
+Pass the displayed session's `id` as `sessionId` together with `hostname`. A missing or replaced session returns HTTP 409 and leaves the current session untouched. Refresh before deciding whether to cancel it. Older clients can still send only `hostname`, which targets the current session.
 
 - **Session appears stuck** — compare `lastCheckTime` with server time, read `LOG_DIR/detailed.log` and test `bhosts` as the service account. Compare the job ID in Tower before retrying.
 - **Wrong host or intent** — stop the local session with `POST /api/stop-host-monitoring` and `{"hostname":"node001"}`. Check for outstanding automation in Tower. Manually verify scheduling state before opening or starting a replacement.

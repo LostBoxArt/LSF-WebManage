@@ -7,6 +7,7 @@ import { appendHostUsageSnapshot } from '../utils/hostUsageStorage.js';
 import { updateLabCache, shouldDoDailyLabCacheUpdate } from '../utils/labCache.js';
 import { isStateModifyingAction, extractActionFromCommand } from '../utils/actions.js';
 import hostMonitoringManager from '../utils/hostMonitoringManager.js';
+import { monitoringConflict } from '../utils/monitoringPolicy.js';
 import { getHostStatus, getAllHostsStatus, getGpuHosts, getUserJobStats, adminOpenHost, adminCloseHost } from '../utils/lsfCommands.js';
 // Helper function to introduce delays
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -304,17 +305,31 @@ export class CommandService {
 
     const closeErrors = [];
     const monitoredHosts = [];
+    const seen = new Set();
 
-    for (const singleHost of hosts) {
+    for (const requestedHost of hosts) {
+      let singleHost = requestedHost;
       try {
         let currentStatus = '';
         try {
-          const hostStatus = await getHostStatus(singleHost);
+          const hostStatus = await getHostStatus(requestedHost);
+          singleHost = hostStatus.hostname;
+          const key = singleHost.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
           currentStatus = hostStatus.status;
+          if (!currentStatus) throw new Error('Missing LSF host status');
         } catch (statusError) {
           logError(`Failed to get status for ${singleHost}:`, statusError);
           await logAction(singleHost, 'monitor_status_check_failed', username, `ERROR - ${statusError.message}`);
           closeErrors.push(`${singleHost}: Failed to check status (${statusError.message})`);
+          continue;
+        }
+
+        const message = monitoringConflict(hostMonitoringManager.getSession(singleHost), reboot, openAfterReboot);
+        if (message) {
+          await logAction(singleHost, 'monitor_host', username, `ERROR - ${message}`);
+          closeErrors.push(`${singleHost}: ${message}`);
           continue;
         }
 
@@ -333,7 +348,7 @@ export class CommandService {
         } catch (monitorError) {
           logError(`Failed to start monitoring for ${singleHost}:`, monitorError);
           await logAction(singleHost, 'monitor_host', username, `ERROR - Failed to start monitoring: ${monitorError.message}`);
-          closeErrors.push(`${singleHost}: Failed to start monitoring (${monitorError.message})`);
+          closeErrors.push(`${singleHost}: Failed to start monitoring (${monitorError.message}). Check LSF and Tower before retrying`);
         }
       } catch (error) {
         logError(`Failed to close host ${singleHost} for monitoring:`, error);

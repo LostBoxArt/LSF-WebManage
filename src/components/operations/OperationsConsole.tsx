@@ -33,7 +33,7 @@ import Reports from '../Reports';
 import HwStateSection from './HwStateSection';
 import { useCommandExecution } from '../../hooks/useCommandExecution';
 import { coreFeatures, type Features } from '../../lib/features';
-import { useOperationsConsoleData } from '../../hooks/useOperationsConsoleData';
+import { useOperationsConsoleData, type FeedIssues } from '../../hooks/useOperationsConsoleData';
 import {
   filterHostsByPreset,
   formatAbsoluteTime,
@@ -659,6 +659,8 @@ const buildOverviewIssueItems = (hostRows: HostRowViewModel[], gpfsHealth: GpfsH
 };
 
 const OverviewSection = ({
+  feedIssues,
+  gpfsIncomplete,
   features,
   hostRows,
   recentActions,
@@ -668,6 +670,8 @@ const OverviewSection = ({
   onNavigateHosts,
   onNavigateSection
 }: {
+  feedIssues: FeedIssues;
+  gpfsIncomplete: boolean;
   features: Features;
   hostRows: HostRowViewModel[];
   recentActions: LogEntry[];
@@ -680,6 +684,7 @@ const OverviewSection = ({
   const [sortField, setSortField] = useState<OverviewSortField>('signal');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [isInfrastructureDialogOpen, setIsInfrastructureDialogOpen] = useState(false);
+  const incompleteHostData = feedIssues.hosts || feedIssues.closedHosts;
   const closedCount = filterHostsByPreset(hostRows, 'adminClosed').length;
   const busyCount = filterHostsByPreset(hostRows, 'busy').length;
   const fullCount = filterHostsByPreset(hostRows, 'full').length;
@@ -700,48 +705,52 @@ const OverviewSection = ({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-4 gap-4 xl:grid-cols-5">
-        <MetricCard
-          title="Closed"
-          value={closedCount}
-          caption="Hosts reserved by operators."
-          icon={Power}
-          tone={closedCount > 0 ? 'warning' : 'neutral'}
-          onClick={() => onNavigateHosts('adminClosed')}
-        />
-        <MetricCard
-          title="Busy"
-          value={busyCount}
-          caption="Hosts loaded and temporarily not taking more work."
-          icon={Gauge}
-          tone={busyCount > 0 ? 'info' : 'neutral'}
-          onClick={() => onNavigateHosts('busy')}
-        />
-        <MetricCard
-          title="Full"
-          value={fullCount}
-          caption="Hosts at full workload and working normally."
-          icon={Layers3}
-          tone={fullCount > 0 ? 'neutral' : 'healthy'}
-          onClick={() => onNavigateHosts('full')}
-        />
-        <MetricCard
-          title="Unavailable"
-          value={unavailableCount}
-          caption="Hosts not reachable by the scheduler."
-          icon={ShieldAlert}
-          tone={unavailableCount > 0 ? 'danger' : 'healthy'}
-          onClick={() => onNavigateHosts('unavailable')}
-        />
-        <MetricCard
-          title="Free"
-          value={freeCount}
-          caption="Open hosts with no jobs currently running."
-          icon={CheckCircle2}
-          tone={freeCount > 0 ? 'healthy' : 'neutral'}
-          onClick={() => onNavigateHosts('free')}
-        />
-      </div>
+      {feedIssues.hosts === 'unavailable' ? (
+        <EmptyState title="Host status unavailable" description="Refresh to retry the scheduler query." />
+      ) : (
+        <div className="grid grid-cols-4 gap-4 xl:grid-cols-5">
+          <MetricCard
+            title="Closed"
+            value={closedCount}
+            caption="Hosts reserved by operators."
+            icon={Power}
+            tone={!incompleteHostData && closedCount > 0 ? 'warning' : 'neutral'}
+            onClick={() => onNavigateHosts('adminClosed')}
+          />
+          <MetricCard
+            title="Busy"
+            value={busyCount}
+            caption="Hosts loaded and temporarily not taking more work."
+            icon={Gauge}
+            tone={!incompleteHostData && busyCount > 0 ? 'info' : 'neutral'}
+            onClick={() => onNavigateHosts('busy')}
+          />
+          <MetricCard
+            title="Full"
+            value={fullCount}
+            caption="Hosts at full workload and working normally."
+            icon={Layers3}
+            tone={incompleteHostData || fullCount > 0 ? 'neutral' : 'healthy'}
+            onClick={() => onNavigateHosts('full')}
+          />
+          <MetricCard
+            title="Unavailable"
+            value={unavailableCount}
+            caption="Hosts not reachable by the scheduler."
+            icon={ShieldAlert}
+            tone={incompleteHostData ? 'neutral' : unavailableCount > 0 ? 'danger' : 'healthy'}
+            onClick={() => onNavigateHosts('unavailable')}
+          />
+          <MetricCard
+            title="Free"
+            value={freeCount}
+            caption="Open hosts with no jobs currently running."
+            icon={CheckCircle2}
+            tone={!incompleteHostData && freeCount > 0 ? 'healthy' : 'neutral'}
+            onClick={() => onNavigateHosts('free')}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(360px,0.85fr)] gap-5">
         <div className="space-y-5">
@@ -761,7 +770,9 @@ const OverviewSection = ({
               </div>
             }
           >
-            {priorityIssues.length === 0 ? (
+            {priorityIssues.length === 0 && (incompleteHostData || gpfsIncomplete) ? (
+              <EmptyState title="Priority checks incomplete" description="Wait for the checks to finish or refresh to retry a failed query." />
+            ) : priorityIssues.length === 0 ? (
               <EmptyState title="No priority issues" description="There are no priority issues in the latest data." />
             ) : (
               <div className="ops-table-shell">
@@ -926,7 +937,9 @@ const OverviewSection = ({
 
         <div className="space-y-5">
           <Panel title="Queue Pressure" description="Most utilized queues right now.">
-            {queuePressure.length === 0 ? (
+            {queuePressure.length === 0 && feedIssues.queues ? (
+              <EmptyState title="Queue metrics unavailable" description="Refresh to retry the queue query." />
+            ) : queuePressure.length === 0 ? (
               <EmptyState title="No queue data" description="Queue metrics will appear here after the next refresh." />
             ) : (
               <div className="space-y-3">
@@ -948,7 +961,9 @@ const OverviewSection = ({
           </Panel>
 
           <Panel title="Recent Actions" description="Latest operator actions and automated completions.">
-            {recentActions.length === 0 ? (
+            {recentActions.length === 0 && feedIssues.history ? (
+              <EmptyState title="Action history unavailable" description="Refresh to retry the history query." />
+            ) : recentActions.length === 0 ? (
               <EmptyState title="No recent actions" description="History entries will appear once the next operator action is logged." />
             ) : (
               <div className="space-y-3">
@@ -1066,7 +1081,7 @@ const MonitoringSection = ({
   availabilityMonitor: { active: boolean; interval: number; lastUnavailableCount: number; lastUnavailableHosts: string[] } | null;
   stoppingHosts: Set<string>;
   onInspectHost: (hostname: string) => void;
-  onStopMonitoring: (hostname: string) => void;
+  onStopMonitoring: (hostname: string, sessionId: string) => void;
 }) => {
   const [sortField, setSortField] = useState<MonitoringSortField>('lastCheckTime');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -1246,7 +1261,7 @@ const MonitoringSection = ({
                         <button
                           type="button"
                           className="ops-button-ghost"
-                          onClick={() => onStopMonitoring(session.host)}
+                          onClick={() => onStopMonitoring(session.host, session.id)}
                           disabled={stoppingHosts.has(session.host)}
                         >
                           {stoppingHosts.has(session.host) ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -1669,13 +1684,13 @@ const ReportsSection = ({
     <div className="grid grid-cols-4 gap-4">
       <MetricCard
         title="Stored Reports"
-        value={reportsInfo?.reports?.total_reports ?? 0}
+        value={reportsInfo?.reports?.total_reports ?? '—'}
         caption="Current cached weekly and monthly reports."
         icon={Layers3}
       />
       <MetricCard
         title="Capture Loop"
-        value={reportsInfo?.monitoring?.active ? 'Active' : 'Idle'}
+        value={!reportsInfo ? '—' : reportsInfo.monitoring?.active ? 'Active' : 'Idle'}
         caption={reportsInfo?.monitoring?.interval ? `Sampling ${reportsInfo.monitoring.interval}` : 'Job usage capture status.'}
         icon={Activity}
         tone={reportsInfo?.monitoring?.active ? 'healthy' : 'warning'}
@@ -1693,11 +1708,11 @@ const ReportsSection = ({
       />
       <MetricCard
         title="Lab Cache"
-        value={reportsInfo?.labCache?.exists ? 'Ready' : 'Missing'}
+        value={!reportsInfo ? '—' : reportsInfo.labCache?.exists ? 'Ready' : 'Missing'}
         caption={
           reportsInfo?.labCache?.lastUpdated
             ? `Updated ${formatRelativeTime(reportsInfo.labCache.lastUpdated)}`
-            : `UI refreshed ${lastUpdated ? formatRelativeTime(lastUpdated) : 'recently'}`
+            : lastUpdated ? `Last full refresh ${formatRelativeTime(lastUpdated)}` : 'Refresh time unavailable.'
         }
         icon={Cpu}
         tone={reportsInfo?.labCache?.needsUpdate ? 'warning' : 'neutral'}
@@ -1723,6 +1738,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
     gpfsLoading,
     isLoading,
     isRefreshing,
+    feedIssues = {},
     error,
     lastUpdated,
     refreshData,
@@ -2337,7 +2353,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
   };
 
   const handleStopMonitoring = useCallback(
-    async (hostname: string) => {
+    async (hostname: string, sessionId?: string) => {
       if (stoppingHostSet.has(hostname)) {
         return;
       }
@@ -2347,7 +2363,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
         const response = await fetchJson<{ message: string }>('/api/stop-host-monitoring', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ hostname })
+          body: JSON.stringify({ hostname, sessionId })
         });
         setManualConsole('Monitoring cancelled', response.message);
         await refreshData();
@@ -2557,13 +2573,13 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
               <p className="ops-page-description">{currentMeta.description}</p>
             </div>
             <div className="ops-page-tools">
-              {lastUpdated ? <span className="ops-kicker">Refreshed {formatRelativeTime(lastUpdated)}</span> : null}
+              {lastUpdated ? <span className="ops-kicker">Last full refresh {formatRelativeTime(lastUpdated)}</span> : null}
               {isRefreshing ? <LoadingState label="Refreshing…" /> : null}
             </div>
           </div>
 
           {error ? (
-            <div className="ops-banner ops-banner-error">
+            <div role="alert" className="ops-banner ops-banner-error">
               <AlertTriangle className="h-4 w-4" />
               <span>{error}</span>
             </div>
@@ -2575,8 +2591,17 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
             </Panel>
           ) : null}
 
+          {!isLoading && activeSection === 'overview' && gpfsError ? (
+            <div role="alert" className="ops-banner ops-banner-error">
+              <AlertTriangle className="h-4 w-4" />
+              <span>GPFS {gpfsHealth ? 'stale' : 'unavailable'} ({gpfsError})</span>
+            </div>
+          ) : null}
+
           {!isLoading && activeSection === 'overview' ? (
             <OverviewSection
+              feedIssues={feedIssues}
+              gpfsIncomplete={features.gpfs && (!gpfsHealth || Boolean(gpfsError))}
               features={features}
               hostRows={hostRows}
               recentActions={history}
@@ -2676,7 +2701,9 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
                     </div>
                   </div>
 
-                  {filteredRows.length === 0 ? (
+                  {filteredRows.length === 0 && hostRows.length === 0 && feedIssues.hosts ? (
+                    <EmptyState title="Host status unavailable" description="Refresh the host list before reviewing host actions." />
+                  ) : filteredRows.length === 0 ? (
                     <EmptyState title="No hosts in this view" description="Adjust the preset or search query to widen the current filter." />
                   ) : (
                     <div className="ops-table-shell">
@@ -2784,7 +2811,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
                                       <button
                                         type="button"
                                         className="ops-button-ghost"
-                                        onClick={() => void handleStopMonitoring(row.hostname)}
+                                        onClick={() => void handleStopMonitoring(row.hostname, row.monitoringSession?.id)}
                                         disabled={stoppingHostSet.has(row.hostname)}
                                       >
                                         {stoppingHostSet.has(row.hostname) ? 'Cancelling…' : 'Cancel monitor'}
@@ -3012,7 +3039,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
                           <button
                             type="button"
                             className="ops-button-ghost"
-                            onClick={() => void handleStopMonitoring(detailRow.hostname)}
+                            onClick={() => void handleStopMonitoring(detailRow.hostname, detailRow.monitoringSession?.id)}
                             disabled={stoppingHostSet.has(detailRow.hostname)}
                           >
                             {stoppingHostSet.has(detailRow.hostname) ? 'Cancelling…' : 'Cancel monitor'}
@@ -3212,7 +3239,9 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
             </div>
           ) : null}
 
-          {!isLoading && activeSection === 'monitoring' ? (
+          {!isLoading && activeSection === 'monitoring' && feedIssues.monitoring && monitoringSessions.length === 0 ? (
+            <EmptyState title="Monitoring status unavailable" description="Refresh to check active sessions before starting new maintenance." />
+          ) : !isLoading && activeSection === 'monitoring' ? (
             <MonitoringSection
               sessions={monitoringSessions}
               recentSessions={recentMonitoringSessions}
@@ -3222,9 +3251,7 @@ const OperationsConsole = ({ username, onLogout, features = coreFeatures }: Mana
                 setDetailHost(hostname);
                 handleNavigateHosts('monitoring');
               }}
-              onStopMonitoring={(hostname) => {
-                void handleStopMonitoring(hostname);
-              }}
+              onStopMonitoring={handleStopMonitoring}
             />
           ) : null}
 

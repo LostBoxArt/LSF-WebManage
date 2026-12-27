@@ -9,6 +9,8 @@ LSF-WebManage lets a cluster administrator inspect scheduling, stage host change
 3. Open a summary card to narrow **Hosts**. **Free** means open with zero running jobs. **Busy** and **Full** describe scheduler conditions. **Closed** is for administrative closures. Check the exact LSF status before intervening.
 4. Use **Monitoring** to find drains started by another administrator. Check the operator, reason and intended reboot/reopen settings before taking over. Infrastructure metrics and Inventory add context. Neither authorizes a host change.
 
+**Last full refresh** records when all enabled dashboard requests last returned usable responses. If a request fails, the console marks the source **stale** when it has a previous result and **unavailable** otherwise. Other sources continue to update. Verify stale counts directly in LSF before acting. GPFS health runs separately. After a GPFS error use **Refresh** to retry.
+
 ## Investigate a host
 
 Search by short hostname and open the host detail. Compare status, running jobs, maintenance state, last action and any administrative reason. Inspect job IDs and owners before interrupting work. If enabled, consult **HW State** for vendor health, management access and power. A missing sensor, a stale snapshot and a powered-off server need different responses. Check the collection time and failed vendors first.
@@ -23,7 +25,7 @@ For a GPU issue, compare the scheduler's allocation with the live GPU query. The
 4. Inspect each result. A batch can partially succeed. Follow the host in **Monitoring**, where you can inspect running jobs. A service restart reloads saved sessions.
 5. When `RUN` reaches zero, check suspended jobs and any workloads outside LSF separately. With reboot off, the host stays closed. Perform the work, verify its health and use **Open** when it can accept new jobs. Check the resulting state and audit history.
 
-Stopping a session stops local tracking. Check the real LSF state and any submitted Tower job separately. Resubmitting an active drain may preserve a previous reboot request. See [recovery procedures](MONITORING.md#recovery).
+Stopping a session stops local tracking. Check the real LSF state and any submitted Tower job separately. A replacement drain must match the active reboot and reopen choices. See [recovery procedures](MONITORING.md#recovery).
 
 **Requeue jobs** interrupts work. Verify job ownership, restartability and the destination capacity first. Review the host and affected job list, submit once, then check per-job errors and the new queue state. A partial requeue cannot be undone by reopening the host.
 

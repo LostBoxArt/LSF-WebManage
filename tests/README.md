@@ -1,5 +1,7 @@
 # Test Suite
 
+Maintenance coverage includes scheduler aliases, conflicting persisted plans, stale cancellations, malformed counts, late workflow results and terminal polling. Availability tests verify interval units and the empty-state sentinel. The dashboard tests cover partial refresh failures and recovery. The quickstart check needs both lockfiles installed. It verifies the server version and exercises terminal text and JSON status against a loopback instance with temporary credentials.
+
 ## Goals
 
 - Catch backend contract regressions before release.

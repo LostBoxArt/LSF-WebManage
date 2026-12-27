@@ -2,8 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
-## [Unreleased]
+## [0.0.7-alpha.6] - 2026-12-27
 
+- `GET /api/health` reports the server version. Updated the terminal client dependency lock and refreshed Vite, jsdom and their dependencies.
+- CLI monitoring status now has a short summary and `--format json` for scripts.
+- Maintenance uses the hostname returned by LSF and handles short and fully qualified names consistently. Conflicting saved sessions move to failed history before any automation runs.
+- The console marks unavailable and stale data, avoids duplicate startup queries and sends the displayed session ID when cancelling maintenance.
+- Maintenance now requires an unambiguous zero RUN count on an administratively closed host. Conflicting repeat requests are rejected. Zabbix returns 409 for conflicts and 503 when the initial LSF status check fails. A failed monitoring start after closure leaves the host closed.
+- Tower callbacks are informational. Grant the service read access to launched workflows. Reopening requires controller confirmation and a verified LSF status.
 - Linked the companion [LSF-Inventory](https://github.com/LostBoxArt/LSF-Inventory) project from the README and Inventory guide.
 
 ## [0.0.7-alpha.5] - 2026-12-16

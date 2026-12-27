@@ -1,8 +1,9 @@
 import express from 'express';
+import { createRequire } from 'node:module';
 import crypto from 'crypto';
 import fs from 'fs/promises';
 import { logAction } from '../../utils/logger.js';
-import { logDebug, logError, logWarn, logInfo } from '../../utils/logger.js';
+import { logDebug, logError, logWarn } from '../../utils/logger.js';
 import config from '../../config/server.config.js';
 import { requireAuth } from '../../middleware/auth.middleware.js';
 import hostMonitoringManager from '../../utils/hostMonitoringManager.js';
@@ -10,6 +11,7 @@ import { executeShellCommand } from '../../utils/shell.js';
 import notificationService from '../../utils/notificationService.js';
 
 const router = express.Router();
+const { version } = createRequire(import.meta.url)('../../../../package.json');
 
 /**
  * Health check endpoint
@@ -18,6 +20,7 @@ const router = express.Router();
 router.get('/', (req, res) => {
   res.json({
     status: 'ok',
+    version,
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
   });
@@ -116,9 +119,6 @@ router.post('/tower/callback', (req, res, next) => {
   try {
     const callbackData = req.body;
 
-    // Log the callback for debugging (file only, not console)
-    logDebug('📡 Received Tower callback:', callbackData);
-
     // Extract relevant information from Tower's actual callback format
     const {
       host,
@@ -156,7 +156,7 @@ router.post('/tower/callback', (req, res, next) => {
         }
         targetHost = parsedExtraVars.target_host || 'unknown';
       } catch (parseError) {
-        logWarn('⚠️ Could not parse extra_vars:', extra_vars);
+        logWarn('Could not parse Tower callback extra_vars');
       }
     }
 
@@ -211,50 +211,13 @@ router.post('/tower/callback', (req, res, next) => {
       `${logLevel} - ${logMessage}`
     );
 
-    // Handle successful reboot callback
-    if (host && rebooted && !failed) {
-      const session = hostMonitoringManager.getSession(targetHost);
-
-      if (session) {
-        session.towerJobId = workflowJobId;
-        session.towerStatus = 'successful';
-        session.towerElapsed = typeof elapsed === 'number' ? elapsed : session.towerElapsed;
-        session.towerFinishedAt = new Date().toISOString();
-        session.towerLastCheckedAt = new Date().toISOString();
-        session.towerCallbackReceivedAt = new Date().toISOString();
-      }
-
-      if (session && session.shouldOpen === false) {
-        session.towerJobId = workflowJobId;
-        session.towerElapsed = elapsed;
-        await hostMonitoringManager.sendCompletionNotification(
-          session,
-          `completed. ${targetHost} was rebooted (Tower Job: ${workflowJobId}, reboot: ${elapsed}s) and remains closed (reopen disabled).`
-        );
-        hostMonitoringManager.finalizeSession(targetHost, 'completed');
-        logInfo(`Reboot completed for ${targetHost}; reopen disabled, session finalized.`);
-      } else {
-        // Schedule the reopen operation via the monitoring manager (persists across restarts)
-        const lsfDelay = config.tower.lsfInitializationDelay || (6 * 60 * 1000);
-        const scheduled = hostMonitoringManager.scheduleReopen(targetHost, workflowJobId, elapsed, lsfDelay);
-
-        if (scheduled) {
-          logDebug(`🔄 Tower confirms ${targetHost} was rebooted successfully (Job: ${workflowJobId}, elapsed: ${elapsed}s). Reopen scheduled in ${lsfDelay / 1000}s.`);
-        } else {
-          logWarn(`⚠️ Could not schedule reopen for ${targetHost} - session not found`);
-        }
-      }
-
-      // No intermediate message - the master loop will handle the reopen and send notification
-    } else if (host && failed) {
-      // Handle failed reboot callback
-      await logAction(
-        targetHost,
-        'monitor_complete',
-        'system',
-        `Host monitoring completed but Tower reboot failed after ${elapsed}s. Please check host status manually.`,
-        true // Force email notification
-      );
+    // A callback can be stale or belong to a child job. Only a controller
+    // lookup of the workflow returned at launch can authorize a reopen.
+    const session = hostMonitoringManager.getSession(targetHost);
+    if (session?.status === 'rebooting' && session.towerJobId &&
+        String(session.towerJobId) === String(workflowJobId) && !session.towerCallbackReceivedAt) {
+      session.towerCallbackReceivedAt = new Date().toISOString();
+      hostMonitoringManager.saveState();
     }
 
     // Store callback data for potential future use

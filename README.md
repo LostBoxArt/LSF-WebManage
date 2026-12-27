@@ -60,15 +60,17 @@ Plus a ⌘K / Ctrl+K command palette, a live action log, dark and light themes, 
 ```mermaid
 flowchart LR
   A[Operator, CLI<br>or Zabbix alert] -->|reason| B[Close host<br>in LSF]
-  B --> C{Running<br>jobs = 0?}
+  B --> C{One matching host<br>closed_Adm and RUN = 0?}
   C -- not yet --> C
   C -- yes, no reboot --> D[Stays closed<br>for manual work]
   C -- yes, reboot --> E[Ansible workflow<br>reboots node]
-  E -->|callback| F[Wait for LSF,<br>reopen host]
+  E -->|controller confirms success| H{Reopen enabled?}
+  H -- no --> D
+  H -- yes --> F[Wait six minutes,<br>recheck workflow,<br>open and verify in LSF]
   B & D & F -.-> G[(Audit log<br>and notifications)]
 ```
 
-The drain waits for jobs in the `RUN` state. Suspended jobs don't hold it, so check them before choosing a reboot. A failed lookup never counts as an empty host. The [maintenance guide](docs/MONITORING.md) covers every state.
+A failed lookup never counts as an empty host. Suspended jobs do not count toward `RUN`, so check them before choosing a reboot. Automatic reopening requires controller read access to the launched workflow. A callback alone cannot reopen a node. See the [maintenance guide](docs/MONITORING.md) for failed workflows, conflicting requests and recovery.
 
 ## Screenshots
 

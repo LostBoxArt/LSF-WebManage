@@ -87,7 +87,7 @@ Start with [site configuration](ADAPTING.md). Enable one integration at a time. 
 ## Upgrade and rollback
 
 1. Record the current commit, Node version, unit and configuration. Coordinate active drains, callbacks and upcoming reopens. Stop new changes and check outstanding jobs in Tower.
-2. Build a separate checkout and run the [staging checklist](STAGING-CHECKLIST.md). Preserve the existing installation for rollback.
+2. Review the [changelog](../CHANGELOG.md) and [integration upgrades](FEATURES.md#upgrading-to-007-alpha6). For Tower, confirm the service can read the job ID and status of an existing workflow before enabling automated maintenance. Build a separate checkout and run the [staging checklist](STAGING-CHECKLIST.md). Preserve the existing installation for rollback.
 3. Stop the service. Back up the entire state directory, any separate SQLite directory including sidecars, report directories, log history and configuration with restricted permissions. Keep the signing secret stable if sessions must survive.
-4. Switch the unit or installation path to the new checkout. Reapply the environment securely, reload systemd if the unit changed, start and check both probes. Confirm sessions, host status and cached reports.
+4. Switch the unit or installation path to the new checkout. Reapply the environment securely, reload systemd if the unit changed, start and check both probes. Compare the `version` returned by `GET /api/health` with `node -p "require('./package.json').version"`. Check the served JS and CSS against the new build. Confirm sessions, host status and cached reports. Review failed history for alias conflicts.
 5. If verification fails, stop the service, restore the previous checkout and compatible configuration. Reconcile actual host and Tower state before restoring any saved automation. Replaying an old snapshot can repeat an action. Start one instance and repeat the checks.

@@ -158,13 +158,17 @@ router.post('/execute', requireAuth, async (req, res) => {
     const userForErrorLog = req.tuiUser?.username || req.session?.user?.username || 'UnknownUser';
     const payloadForErrorLog = JSON.stringify(req.body, null, 2); // Pretty print for logs
     logError(`[API /execute Error] User: ${userForErrorLog}, Payload: ${payloadForErrorLog}, Error: ${error.message}`, error.stack);
-    return res.status(500).json({ error: 'Request failed' }); // Ensure response is sent
+    return res.status(500).json({
+      error: commandOrPayload?.actionType === 'MONITOR_HOST_STRUCTURED'
+        ? 'Monitoring request failed. Check LSF and Tower before retrying.'
+        : 'Request failed'
+    });
   }
 });
 
 /**
  * Check GPU status endpoint
- * GET /api/commands/check-gpu
+ * GET /api/check-gpu
  */
 router.get('/check-gpu', requireAuth, async (req, res) => {
   if (!config.gpuEnabled) {
@@ -185,7 +189,7 @@ router.get('/check-gpu', requireAuth, async (req, res) => {
 
 /**
  * Check Hosts status endpoint
- * GET /api/commands/check-hosts
+ * GET /api/check-hosts
  */
 router.get('/check-hosts', requireAuth, async (req, res) => {
   try {
@@ -312,7 +316,7 @@ router.get('/power-usage/:hostname', requirePowerUsageAccess, async (req, res) =
 
 /**
  * Check Queues status endpoint
- * GET /api/commands/check-queues
+ * GET /api/check-queues
  */
 router.get('/check-queues', requireAuth, async (req, res) => {
   try {
@@ -328,7 +332,7 @@ router.get('/check-queues', requireAuth, async (req, res) => {
 
 /**
  * Get host monitoring status
- * GET /api/commands/host-monitoring
+ * GET /api/host-monitoring
  */
 router.get('/host-monitoring', requireAuth, (req, res) => {
   try {
@@ -352,7 +356,7 @@ router.get('/host-monitoring', requireAuth, (req, res) => {
 
 /**
  * Start host monitoring
- * POST /api/commands/host-monitoring/start
+ * POST /api/host-monitoring/start
  */
 router.post('/host-monitoring/start', requireAuth, (req, res) => {
   try {
@@ -367,7 +371,7 @@ router.post('/host-monitoring/start', requireAuth, (req, res) => {
 
 /**
  * Stop host monitoring
- * POST /api/commands/host-monitoring/stop
+ * POST /api/host-monitoring/stop
  */
 router.post('/host-monitoring/stop', requireAuth, (req, res) => {
   try {
@@ -380,17 +384,21 @@ router.post('/host-monitoring/stop', requireAuth, (req, res) => {
 
 /**
  * Stop monitoring for a specific host
- * POST /api/commands/stop-host-monitoring
+ * POST /api/stop-host-monitoring
  */
 router.post('/stop-host-monitoring', requireAuth, async (req, res) => {
   try {
-    const { hostname } = req.body;
+    const { hostname, sessionId } = req.body || {};
 
     if (!hostname) {
       return res.status(400).json({ error: 'Hostname is required' });
     }
 
-    // Stop monitoring using the host monitoring manager
+    // Older terminal clients send only the hostname. Keep the ID check and stop synchronous.
+    if (sessionId !== undefined && hostMonitoringManager.getSession(hostname)?.id !== sessionId) {
+      return res.status(409).json({ error: 'Monitoring session changed or ended. Refresh before cancelling.' });
+    }
+
     hostMonitoringManager.stopMonitoring(hostname);
 
     res.json({

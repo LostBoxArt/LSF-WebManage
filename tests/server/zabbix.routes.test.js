@@ -9,7 +9,7 @@ const buildZabbixApp = async ({ tower = true, requireHostSelf = false, resolvedI
   const getSessionMock = vi.fn(() => null);
   const getStatsMock = vi.fn(() => ({ active: 2, completed: 5, failed: 1, total: 8 }));
   const adminCloseHostMock = vi.fn(async () => 'closed');
-  const getHostStatusMock = vi.fn(async () => ({ status: 'ok' }));
+  const getHostStatusMock = vi.fn(async hostname => ({ hostname, status: 'ok' }));
   const adminOpenHostMock = vi.fn(async () => 'opened');
   const createKeyMock = vi.fn(() => ({
     key: 'generated-key',
@@ -95,6 +95,9 @@ const buildZabbixApp = async ({ tower = true, requireHostSelf = false, resolvedI
   return {
     app,
     adminCloseHostMock,
+    adminOpenHostMock,
+    getHostStatusMock,
+    getSessionMock,
     startMonitoringMock,
     dnsLookupMock,
     createKeyMock
@@ -190,6 +193,71 @@ describe('zabbix routes', () => {
     expect(dnsLookupMock).toHaveBeenCalled();
     expect(response.status).toBe(403);
     expect(response.body.message).toContain('must originate from host');
+  });
+
+  it('checks conflicts under the scheduler name before closing an alias', async () => {
+    const { app, getSessionMock, getHostStatusMock, adminCloseHostMock, startMonitoringMock } = await buildZabbixApp();
+    getHostStatusMock.mockResolvedValue({ hostname: 'node001', status: 'ok' });
+    getSessionMock.mockImplementation(host => host === 'node001' ? { status: 'rebooting' } : null);
+    await request(app).post('/api/zabbix/monitor').send({ host: 'node001.example.org', reason: 'alert' }).expect(409);
+    expect(adminCloseHostMock).not.toHaveBeenCalled();
+    expect(startMonitoringMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects changing the active reboot plan before closing', async () => {
+    const { app, getSessionMock, adminCloseHostMock, startMonitoringMock } = await buildZabbixApp();
+    getSessionMock.mockReturnValue({ status: 'active', shouldReboot: true, shouldOpen: false });
+    await request(app).post('/api/zabbix/monitor')
+      .send({ host: 'node001', reason: 'alert', reboot: false }).expect(409);
+    expect(adminCloseHostMock).not.toHaveBeenCalled();
+    expect(startMonitoringMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a second monitor during reboot without changing LSF', async () => {
+    const { app, getSessionMock, adminCloseHostMock, adminOpenHostMock, startMonitoringMock } = await buildZabbixApp();
+    getSessionMock.mockReturnValue({ status: 'rebooting' });
+
+    await request(app).post('/api/zabbix/monitor').send({ host: 'node001', reason: 'alert' }).expect(409);
+
+    expect(adminCloseHostMock).not.toHaveBeenCalled();
+    expect(adminOpenHostMock).not.toHaveBeenCalled();
+    expect(startMonitoringMock).not.toHaveBeenCalled();
+  });
+
+  it('does not close a host when the scheduler lookup fails', async () => {
+    const { app, getHostStatusMock, adminCloseHostMock, startMonitoringMock } = await buildZabbixApp();
+    getHostStatusMock.mockRejectedValue(new Error('LSF offline'));
+
+    await request(app).post('/api/zabbix/monitor').send({ host: 'node001', reason: 'alert' }).expect(503);
+
+    expect(adminCloseHostMock).not.toHaveBeenCalled();
+    expect(startMonitoringMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['closed_Adm', 'ok'])('does not reopen a host after a monitoring failure (initial status %s)', async (status) => {
+    const { app, getHostStatusMock, adminCloseHostMock, adminOpenHostMock, startMonitoringMock } = await buildZabbixApp();
+    getHostStatusMock.mockImplementation(async hostname => ({ hostname, status }));
+    startMonitoringMock.mockImplementation(() => { throw new Error('start failed'); });
+
+    const response = await request(app).post('/api/zabbix/monitor')
+      .send({ host: 'node001', reason: 'alert' }).expect(500);
+
+    expect(adminCloseHostMock).toHaveBeenCalledTimes(status === 'ok' ? 1 : 0);
+    expect(adminOpenHostMock).not.toHaveBeenCalled();
+    expect(response.body.message).toContain('Check LSF');
+  });
+
+  it('keeps a host closed if another reboot starts during the close', async () => {
+    const { app, getSessionMock, adminCloseHostMock, adminOpenHostMock, startMonitoringMock } = await buildZabbixApp();
+    adminCloseHostMock.mockImplementation(async () => {
+      getSessionMock.mockReturnValue({ status: 'rebooting' });
+    });
+    startMonitoringMock.mockImplementation(() => { throw new Error('reboot already in progress'); });
+
+    await request(app).post('/api/zabbix/monitor').send({ host: 'node001', reason: 'alert' }).expect(409);
+
+    expect(adminCloseHostMock).toHaveBeenCalledOnce();
+    expect(adminOpenHostMock).not.toHaveBeenCalled();
   });
 
   it('starts monitoring and returns session metadata on success', async () => {

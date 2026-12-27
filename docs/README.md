@@ -11,6 +11,6 @@
 | Hardware administrator | [Hardware state](HW-STATE.md) | [Power collection](POWER.md), [Inventory contract](INVENTORY.md) |
 | API consumer | [HTTP reference](API-REFERENCE.md) | [Example login](API-REFERENCE.md#login-and-probes), [terminal configuration](TUI-GUIDE.md#install-and-connect) |
 | Maintainer | [Architecture](ARCHITECTURE.md) | [Development](DEVELOPMENT.md), [theming](THEMING.md), [tests](../tests/README.md), [contributing](../CONTRIBUTING.md) |
-| Upgrading operator | [Staging checklist](STAGING-CHECKLIST.md) | [Troubleshooting](TROUBLESHOOTING.md), [changelog](../CHANGELOG.md) |
+| Upgrading operator | [Upgrade and rollback](INSTALLATION.md#upgrade-and-rollback) | [Staging checklist](STAGING-CHECKLIST.md), [Troubleshooting](TROUBLESHOOTING.md), [changelog](../CHANGELOG.md) |
 
 All examples use synthetic identifiers. Replace hostnames, service origins, accounts and scope with your own staging values. External controllers, monitoring dashboards and Inventory services are yours to provide.

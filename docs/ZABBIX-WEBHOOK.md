@@ -42,6 +42,8 @@ if (!result.success || !result.sessionId) {
 return JSON.stringify({sessionId: result.sessionId, host: result.host});
 ```
 
+The webhook returns a session ID on acceptance. It does not confirm the maintenance outcome. Disable automatic resubmission after a conflict, service error or lost response. Inspect the existing session, LSF and any controller workflow before deciding whether to retry. See [requests and outcomes](ZABBIX.md#requests-and-outcomes).
+
 ## Acceptance and recovery
 
 1. Run the [read-only probes](ZABBIX-QUICK-START.md) from the sender. Verify TLS trust and ensure disallowed sources fail.

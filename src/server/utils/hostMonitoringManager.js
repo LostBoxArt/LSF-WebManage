@@ -10,6 +10,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { monitoringConflict, sameLsfHost } from './monitoringPolicy.js';
 import https from 'https';
 import { logInfo, logDebug, logWarn, logError } from './logger.js';
 import config from '../config/server.config.js';
@@ -49,7 +50,7 @@ export class MonitoringSession {
     this.towerLastCheckedAt = null;
     this.towerJobExplanation = null;
     this.towerCallbackReceivedAt = null;
-    this.reopenAt = null;       // Timestamp when host should be reopened (set after callback)
+    this.reopenAt = null;       // Earliest reopen time after controller confirmation
   }
 
   generateId() {
@@ -138,8 +139,8 @@ export class HostMonitoringManager {
     this.isProcessing = false; // Prevent race conditions
 
     this.ensureDataDirectory();
-    this.loadState();
     this.loadHistory();
+    this.loadState();
     this.startMasterLoop();
   }
 
@@ -147,52 +148,30 @@ export class HostMonitoringManager {
    * Start a new monitoring session for a host
    */
   startMonitoring(host, user, reason, shouldReboot = false, forceRestart = false, options = {}) {
-    let inheritedReboot = shouldReboot;
-    let inheritedOpen = options.openAfterReboot !== undefined ? Boolean(options.openAfterReboot) : true;
-
-    // Check if monitoring is already active for this host
-    if (this.sessions.has(host)) {
-      const existingSession = this.sessions.get(host);
-      if (existingSession.status === 'active') {
-        if (forceRestart) {
-          // IMPORTANT: Preserve reboot flag - once enabled, don't downgrade
-          // This prevents accidental loss of reboot setting when re-monitoring
-          if (existingSession.shouldReboot && !shouldReboot) {
-            logWarn(`Preserving reboot flag from existing session for host ${host} (was: true, requested: false)`);
-            inheritedReboot = true;
-          }
-          if (existingSession.shouldOpen === false && inheritedOpen !== false) {
-            logWarn(`Preserving reopen flag from existing session for host ${host} (was: false, requested: true)`);
-            inheritedOpen = false;
-          }
-
-          logInfo(`Force restarting monitoring for host ${host} (reboot: ${inheritedReboot}, reopen: ${inheritedOpen})`);
-          // Clear any pending callback timeouts before cancelling
-          this.clearCallbackTimeout(host);
-
-          existingSession.status = 'cancelled';
-          this.moveToHistory(existingSession);
-          this.sessions.delete(host);
-        } else {
-          throw new Error(`Monitoring already active for host ${host}`);
-        }
-      }
+    const shouldOpen = options.openAfterReboot ?? true;
+    const existing = this.getSession(host);
+    const conflict = monitoringConflict(existing, shouldReboot, shouldOpen);
+    if (conflict) throw new Error(`${host}: ${conflict}`);
+    if (existing) {
+      if (!forceRestart) throw new Error(`Monitoring already active for host ${host}`);
+      this.clearCallbackTimeout(existing.host);
+      this.sessions.delete(existing.host);
+      existing.status = 'cancelled';
+      this.moveToHistory(existing);
     }
 
-
-
-    const session = new MonitoringSession(host, user, reason, inheritedReboot, inheritedOpen);
+    const session = new MonitoringSession(host, user, reason, shouldReboot, shouldOpen);
     this.sessions.set(host, session);
 
     // Save state immediately
     this.saveState();
 
-    logInfo(`Started monitoring session ${session.id} for host ${host} (shouldReboot: ${inheritedReboot}, shouldOpen: ${inheritedOpen})`);
+    logInfo(`Started monitoring session ${session.id} for host ${host} (shouldReboot: ${shouldReboot}, shouldOpen: ${shouldOpen})`);
     notificationService.sendNotification(
       NOTIFICATION_TYPES.INFO,
       {
         message: `Started monitoring session for host ${host}`,
-        details: `User: ${user}, Reason: ${reason}, Reboot: ${inheritedReboot}, Reopen: ${inheritedOpen}`
+        details: `User: ${user}, Reason: ${reason}, Reboot: ${shouldReboot}, Reopen: ${shouldOpen}`
       },
       NOTIFICATION_PRIORITIES.LOW
     );
@@ -205,11 +184,12 @@ export class HostMonitoringManager {
    * Stop monitoring for a specific host
    */
   stopMonitoring(host) {
-    if (!this.sessions.has(host)) {
+    const session = this.getSession(host);
+    if (!session) {
       throw new Error(`No monitoring session found for host ${host}`);
     }
 
-    this.finalizeSession(host, 'cancelled');
+    this.finalizeSession(session, 'cancelled');
     return true;
   }
 
@@ -256,6 +236,8 @@ export class HostMonitoringManager {
     this.isProcessing = true;
 
     try {
+      this.cleanupExpiredSessions();
+
       // Process sessions that need status checks (active monitoring)
       const activeSessions = Array.from(this.sessions.values()).filter(s => s.status === 'active');
 
@@ -266,6 +248,7 @@ export class HostMonitoringManager {
           try {
             await this.checkHostStatus(session);
           } catch (error) {
+            if (!this.isCurrent(session, 'active')) continue;
             logError(`Error checking host ${session.host}:`, error);
             session.recordError();
 
@@ -279,21 +262,9 @@ export class HostMonitoringManager {
         }
       }
 
-      // Process sessions waiting for reopen (rebooting status with reopenAt set)
-      const pendingReopens = Array.from(this.sessions.values()).filter(
-        s => s.status === 'rebooting' && s.reopenAt && Date.now() >= s.reopenAt
-      );
-
-      for (const session of pendingReopens) {
-        try {
-          await this.processReopen(session);
-        } catch (error) {
-          logError(`Error processing reopen for ${session.host}:`, error);
-        }
-      }
-
+      // Confirm the original workflow again when a saved reopen becomes due.
       const rebootingSessions = Array.from(this.sessions.values()).filter(
-        s => s.status === 'rebooting' && !s.reopenAt
+        s => s.status === 'rebooting' && (!s.reopenAt || Date.now() >= s.reopenAt)
       );
 
       for (const session of rebootingSessions) {
@@ -314,12 +285,21 @@ export class HostMonitoringManager {
     }
   }
 
+  // An operator can cancel or replace a session while LSF or Tower is responding.
+  isCurrent(session, status) {
+    return this.sessions.get(session.host) === session && session.status === status && !session.isExpired();
+  }
+
   /**
    * Check the status of a monitored host
    */
   async checkHostStatus(session) {
-    // Use JSON-based query for reliable parsing
+    if (!this.isCurrent(session, 'active')) return;
     const hostStatus = await getHostStatus(session.host);
+    if (!this.isCurrent(session, 'active')) return;
+    if (hostStatus.running === 0 && hostStatus.status !== 'closed_Adm') {
+      throw new Error(`Expected closed_Adm for ${session.host}, got ${hostStatus.status}`);
+    }
 
     // Track running jobs (not total jobs including suspended)
     session.jobCount = hostStatus.running;
@@ -341,51 +321,34 @@ export class HostMonitoringManager {
    * Process a pending reopen - called by master loop when reopenAt time is reached
    */
   async processReopen(session) {
-    logInfo(`Processing scheduled reopen for ${session.host} (Tower Job: ${session.towerJobId}, elapsed: ${session.towerElapsed}s)`);
+    if (!this.isCurrent(session, 'rebooting') || !session.shouldOpen ||
+        session.towerStatus !== 'successful' || !session.reopenAt || Date.now() < session.reopenAt) return;
 
     try {
-      // Try to reopen the host
-      const reopenOutput = await adminOpenHost(session.host);
-      logDebug(`Reopen command output for ${session.host}: ${reopenOutput.trim()}`);
-
-      // Wait and check status with retries
-      let finalStatus = 'closed_Adm';
-      let attempts = 0;
-      const maxAttempts = 3;
-
-      while (finalStatus === 'closed_Adm' && attempts < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 10000)); // 10 second wait
-        attempts++;
-
+      await adminOpenHost(session.host);
+      // A newly opened host can reach a load or slot limit before the next check.
+      let finalStatus;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!this.isCurrent(session, 'rebooting')) return;
+        await new Promise(resolve => setTimeout(resolve, 10000));
+        if (!this.isCurrent(session, 'rebooting')) return;
         const hostStatus = await getHostStatus(session.host);
+        if (!this.isCurrent(session, 'rebooting')) return;
         finalStatus = hostStatus.status;
-
-        // Success if it's no longer closed by admin and not unavailable
-        // It's acceptable if it picks up jobs immediately (e.g. closed_Full)
-        if (finalStatus !== 'closed_Adm' && finalStatus !== 'unavailable' && finalStatus !== 'unreach') {
-          logInfo(`Host ${session.host} successfully reopened after ${attempts * 10} seconds (Status: ${finalStatus})`);
-          break;
+        if (['ok', 'closed_Full', 'closed_Busy'].includes(finalStatus)) {
+          this.finalizeSession(session, 'completed');
+          await this.sendCompletionNotification(session,
+            `completed. ${session.host} rebooted (Tower job ${session.towerJobId}) and reopened. Status: ${finalStatus}.`);
+          return;
         }
       }
-
-      // Send completion notification
-      let completionMessage = '';
-      const isSuccess = finalStatus !== 'closed_Adm' && finalStatus !== 'unavailable' && finalStatus !== 'unreach';
-
-      if (isSuccess) {
-        completionMessage = `Host monitoring and reboot completed successfully. ${session.host} has been rebooted (Tower Job: ${session.towerJobId}, reboot: ${session.towerElapsed}s) and reopened. Current status: ${finalStatus}`;
-      } else {
-        completionMessage = `Host monitoring and reboot completed. ${session.host} was rebooted (Tower Job: ${session.towerJobId}, reboot: ${session.towerElapsed}s) but may need manual reopening. Current status: "${finalStatus}". Try: badmin hopen ${session.host}`;
-        logWarn(`Host ${session.host} reboot completed but final status is: ${finalStatus}`);
-      }
-
-      await this.sendCompletionNotification(session, completionMessage);
-      this.finalizeSession(session.host, 'completed');
-
+      throw new Error(`Unexpected LSF status: ${finalStatus ?? 'unknown'}`);
     } catch (error) {
-      logError(`Error reopening host ${session.host}:`, error);
-      await this.sendCompletionNotification(session, `Reboot completed but failed to reopen: ${error.message}. Please run: badmin hopen ${session.host}`);
-      this.finalizeSession(session.host, 'completed');
+      if (!this.isCurrent(session, 'rebooting')) return;
+      logError(`Could not verify reopen for ${session.host}:`, error);
+      this.finalizeSession(session, 'failed');
+      await this.sendCompletionNotification(session,
+        `could not verify reopen after reboot: ${error.message}. Check LSF before reopening manually.`);
     }
   }
 
@@ -394,12 +357,18 @@ export class HostMonitoringManager {
    * This lets monitoring recover after restarts or delayed/missing callbacks.
    */
   async reconcileRebootSession(session) {
-    if (!session.towerJobId) {
-      logWarn(`Rebooting session for ${session.host} has no Tower job ID; waiting for callback or manual intervention.`);
+    if (!this.isCurrent(session, 'rebooting')) return;
+    if (!/^[1-9][0-9]*$/.test(String(session.towerJobId))) {
+      logWarn(`Rebooting session for ${session.host} has no valid Tower job ID. Verify the workflow manually.`);
       return;
     }
 
-    const towerJob = await this.getTowerWorkflowJob(session.towerJobId);
+    const jobId = session.towerJobId;
+    const towerJob = await this.getTowerWorkflowJob(jobId);
+    if (!this.isCurrent(session, 'rebooting') || jobId !== session.towerJobId) return;
+    if (String(towerJob.id) !== String(jobId)) {
+      throw new Error(`Tower did not return the tracked workflow ${jobId} for ${session.host}`);
+    }
 
     session.lastCheckTime = new Date();
     session.towerStatus = towerJob.status || session.towerStatus;
@@ -417,23 +386,24 @@ export class HostMonitoringManager {
 
     if (towerJob.status === 'successful') {
       if (session.shouldOpen === false) {
+        this.finalizeSession(session, 'completed');
         await this.sendCompletionNotification(
           session,
           `completed. ${session.host} was rebooted (Tower Job: ${session.towerJobId}, reboot: ${session.towerElapsed ?? 'n/a'}s) and remains closed (reopen disabled).`
         );
-        this.finalizeSession(session.host, 'completed');
         logInfo(`Tower job ${session.towerJobId} completed for ${session.host}; reopen disabled, session finalized.`);
         return;
       }
 
       const lsfDelay = config.tower.lsfInitializationDelay || (6 * 60 * 1000);
-      const finishedAtMs = towerJob.finished ? Date.parse(towerJob.finished) : Date.now();
-      const reopenAt = Math.max(Date.now(), finishedAtMs + lsfDelay);
-
-      if (!session.reopenAt || session.reopenAt !== reopenAt) {
+      const finishedAtMs = Date.parse(towerJob.finished);
+      const reopenAt = Number.isFinite(finishedAtMs)
+        ? finishedAtMs + lsfDelay
+        : session.reopenAt || Date.now() + lsfDelay;
+      if (session.reopenAt !== reopenAt) {
         session.reopenAt = reopenAt;
         this.saveState();
-        logInfo(`Tower reconciliation scheduled reopen for ${session.host} at ${new Date(reopenAt).toISOString()} after successful job ${session.towerJobId}`);
+        logInfo(`Tower confirmed workflow ${jobId} for ${session.host}, reopen due at ${new Date(reopenAt).toISOString()}`);
       }
 
       if (Date.now() >= reopenAt) {
@@ -443,12 +413,12 @@ export class HostMonitoringManager {
     }
 
     if (['failed', 'error', 'canceled'].includes(towerJob.status)) {
+      this.finalizeSession(session, 'failed');
       const failureDetail = towerJob.jobExplanation ? ` (${towerJob.jobExplanation})` : '';
       await this.sendCompletionNotification(
         session,
         `completed but Tower reboot ${towerJob.status}${failureDetail}. Please verify host status manually.`
       );
-      this.finalizeSession(session.host, 'failed');
       logWarn(`Tower job ${session.towerJobId} for ${session.host} ended with status ${towerJob.status}${failureDetail}`);
       return;
     }
@@ -460,6 +430,7 @@ export class HostMonitoringManager {
    * Complete monitoring when host is empty
    */
   async completeMonitoring(session) {
+    if (!this.isCurrent(session, 'active')) return;
     logInfo(`Host ${session.host} is now empty - monitoring complete`);
 
     // Execute reboot if requested
@@ -471,6 +442,10 @@ export class HostMonitoringManager {
         this.saveState();
 
         const towerResult = await this.executeReboot(session);
+        if (!this.isCurrent(session, 'rebooting')) {
+          logWarn(`Tower job ${towerResult.workflowJobId} was submitted for ${session.host} after local tracking ended. Verify it in Tower.`);
+          return;
+        }
 
         // Store the Tower job ID in the session for reference
         session.towerJobId = towerResult.workflowJobId;
@@ -483,15 +458,16 @@ export class HostMonitoringManager {
         logInfo(`Tower reboot job ${towerResult.workflowJobId} submitted for ${session.host}. Waiting for callback or Tower reconciliation.`);
         return;
       } catch (rebootError) {
+        if (!this.isCurrent(session, 'rebooting')) return;
         logError(`Error during Tower reboot process for ${session.host}:`, rebootError);
-        this.finalizeSession(session.host, 'failed');
+        this.finalizeSession(session, 'failed');
         await this.sendCompletionNotification(session, `completed but reboot failed: ${rebootError.message}`);
         return;
       }
 
     } else {
       // No reboot requested - host remains closed
-      this.finalizeSession(session.host, 'completed');
+      this.finalizeSession(session, 'completed');
       logInfo(`Monitoring complete for ${session.host}. Host remaining closed (no reboot requested).`);
       await this.sendCompletionNotification(session, 'completed. Host remains closed (no reboot requested).');
     }
@@ -653,10 +629,7 @@ export class HostMonitoringManager {
   async handleMonitoringFailure(session) {
     logError(`Monitoring failed for host ${session.host} after ${session.errorCount} errors`);
 
-    session.status = 'failed';
-    this.moveToHistory(session);
-    this.sessions.delete(session.host);
-    this.saveState();
+    this.finalizeSession(session, 'failed');
 
     await this.sendCompletionNotification(session, `failed after ${session.errorCount} errors`);
   }
@@ -680,18 +653,12 @@ export class HostMonitoringManager {
 
   /**
    * Finalize a session - move to history and remove from active sessions
-   * Called when Tower callback arrives or times out
+   * Only the session that initiated the operation can finish it.
    */
-  finalizeSession(host, status = 'completed') {
-    // Ensure any pending callback timeouts are cleared
+  finalizeSession(session, status = 'completed') {
+    const host = session.host;
+    if (this.sessions.get(host) !== session) return;
     this.clearCallbackTimeout(host);
-
-    const session = this.sessions.get(host);
-    if (!session) {
-      logWarn(`Cannot finalize session for ${host} - session not found`);
-      return;
-    }
-
     session.status = status;
     this.moveToHistory(session);
     this.sessions.delete(host);
@@ -711,33 +678,6 @@ export class HostMonitoringManager {
   }
 
   /**
-   * Schedule a host reopen after Tower callback
-   * Persists the reopenAt timestamp so it survives restarts
-   */
-  scheduleReopen(host, towerJobId, towerElapsed, delayMs = 6 * 60 * 1000) {
-    const session = this.sessions.get(host);
-    if (!session) {
-      logWarn(`Cannot schedule reopen for ${host} - session not found`);
-      return false;
-    }
-
-    if (!session.shouldOpen) {
-      logInfo(`Reopen skipped for ${host} (reopen disabled)`);
-      return false;
-    }
-
-    session.towerJobId = towerJobId;
-    session.towerStatus = 'successful';
-    session.towerElapsed = towerElapsed;
-    session.towerFinishedAt = new Date().toISOString();
-    session.reopenAt = Date.now() + delayMs;
-    this.saveState();
-
-    logInfo(`Scheduled reopen for ${host} at ${new Date(session.reopenAt).toISOString()} (in ${delayMs / 1000}s)`);
-    return true;
-  }
-
-  /**
    * Get active monitoring sessions
    */
   getActiveSessions() {
@@ -748,7 +688,10 @@ export class HostMonitoringManager {
    * Get monitoring session by host
    */
   getSession(host) {
-    return this.sessions.get(host);
+    if (this.sessions.has(host)) return this.sessions.get(host);
+    const matches = this.getActiveSessions().filter(session => sameLsfHost(session.host, host));
+    if (matches.length > 1) throw new Error(`Ambiguous monitoring host ${host}. Use a qualified name.`);
+    return matches[0];
   }
 
   /**
@@ -804,6 +747,7 @@ export class HostMonitoringManager {
           restoredCount.total++;
 
           if (!session.isExpired() && (session.status === 'active' || session.status === 'rebooting')) {
+            if (host !== session.host) throw new Error('Saved host does not match its session');
             this.sessions.set(host, session);
             restoredCount.active++;
             logInfo(`Restored monitoring session for ${host} (status: ${session.status}, shouldReboot: ${session.shouldReboot}, shouldOpen: ${session.shouldOpen}, user: ${session.user}, reason: ${session.reason})`);
@@ -816,6 +760,20 @@ export class HostMonitoringManager {
           logError(`Error restoring session for host ${host}:`, error);
         }
       }
+
+      // Legacy files may contain two plans for the same machine. Fail both
+      // before the first cycle, including a pending reopen, without choosing a winner.
+      const restored = this.getActiveSessions();
+      const duplicates = restored.filter(session =>
+        restored.some(other => other !== session && sameLsfHost(session.host, other.host)));
+      for (const session of duplicates) {
+        logError(`Conflicting saved monitoring plans for ${session.host}. Verify LSF and Tower manually.`);
+        this.sessions.delete(session.host);
+        session.status = 'failed';
+        this.moveToHistory(session);
+        restoredCount.active--;
+      }
+      if (duplicates.length || restoredCount.expired) this.saveState();
 
       if (restoredCount.total > 0) {
         logInfo(`Session restore complete: ${restoredCount.active} active, ${restoredCount.expired} expired/inactive out of ${restoredCount.total} total`);

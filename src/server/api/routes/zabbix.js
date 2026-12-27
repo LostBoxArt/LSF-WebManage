@@ -9,6 +9,7 @@ import config from '../../config/server.config.js';
 import { requireApiKey, rateLimitApiKey } from '../../middleware/apiKey.middleware.js';
 import { requireLocalAdmin } from '../../middleware/auth.middleware.js';
 import hostMonitoringManager from '../../utils/hostMonitoringManager.js';
+import { monitoringConflict } from '../../utils/monitoringPolicy.js';
 import { logAction, logInfo, logError, logWarn } from '../../utils/logger.js';
 import zabbixKeyStore from '../../utils/zabbixKeyStore.js';
 
@@ -106,7 +107,7 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
       });
     }
 
-    if (!reason || typeof reason !== 'string') {
+    if (typeof reason !== 'string' || !reason.trim()) {
       return res.status(400).json({
         error: 'Bad Request',
         message: 'Missing or invalid "reason" field. Must be a string.'
@@ -162,24 +163,42 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
 
     logInfo(`Zabbix API: Monitoring request for host ${host} by ${userName}. Reason: ${reason}. Reboot: ${shouldReboot}. Reopen: ${shouldReopen}`);
 
-    // Step 1: Close the host
+    let schedulerHost = host;
+    const rejectConflict = () => {
+      const current = hostMonitoringManager.getSession(schedulerHost);
+      const message = monitoringConflict(current, shouldReboot, shouldReopen);
+      if (!message) return false;
+      res.status(409).json({ error: 'Conflict', message, host, status: current.status });
+      return true;
+    };
+    if (rejectConflict()) return;
+
+    const { adminCloseHost, getHostStatus } = await import('../../utils/lsfCommands.js');
+    let currentStatus;
     try {
-      const { adminCloseHost, getHostStatus } = await import('../../utils/lsfCommands.js');
-      let skipClose = false;
+      const snapshot = await getHostStatus(host);
+      schedulerHost = snapshot.hostname;
+      currentStatus = snapshot.status;
+      if (!currentStatus) throw new Error('Missing LSF host status');
+    } catch (statusError) {
+      logError(`Zabbix API: Failed to check status for ${host}:`, statusError);
+      logAction(host, 'monitor_status_check_failed', userName, `ERROR - ${statusError.message}`);
+      return res.status(503).json({
+        error: 'Service Unavailable',
+        message: `Unable to verify ${host}. Check LSF before retrying.`,
+        host,
+        status: 'failed'
+      });
+    }
 
-      try {
-        const status = await getHostStatus(host);
-        if (status.status === 'closed_Adm') {
-          skipClose = true;
-          logInfo(`Zabbix API: Host ${host} already closed (closed_Adm) - preserving existing comment`);
-          logAction(host, 'close_hosts', userName, 'INFO - Host already closed (closed_Adm); preserving existing comment');
-        }
-      } catch (statusError) {
-        logWarn(`Zabbix API: Unable to check current status for ${host} before closing: ${statusError.message}`);
-      }
-
-      if (!skipClose) {
-        await adminCloseHost(host, reason, userName);
+    // Another drain can reach the reboot phase while the LSF lookup is pending.
+    if (rejectConflict()) return;
+    try {
+      if (currentStatus === 'closed_Adm') {
+        logInfo(`Zabbix API: Host ${host} already closed (closed_Adm) - preserving existing comment`);
+        logAction(host, 'close_hosts', userName, 'INFO - Host already closed (closed_Adm); preserving existing comment');
+      } else {
+        await adminCloseHost(schedulerHost, reason, userName);
         logInfo(`Zabbix API: Host ${host} closed successfully`);
         logAction(host, 'close_hosts', userName, `SUCCESS - Closed for monitoring via Zabbix API. Reason: ${reason}`);
       }
@@ -198,7 +217,7 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
     // Step 2: Start monitoring
     try {
       const sessionId = hostMonitoringManager.startMonitoring(
-        host,
+        schedulerHost,
         userName,
         reason,
         shouldReboot,
@@ -226,18 +245,11 @@ router.post('/monitor', requireApiKey, rateLimitApiKey, async (req, res) => {
       logError(`Zabbix API: Failed to start monitoring for ${host}:`, monitorError);
       logAction(host, 'monitor_host', userName, `ERROR - Failed to start monitoring: ${monitorError.message}`);
       
-      // Try to reopen the host since we closed it but monitoring failed
-      try {
-        const { adminOpenHost } = await import('../../utils/lsfCommands.js');
-        await adminOpenHost(host);
-        logWarn(`Zabbix API: Reopened host ${host} after monitoring failure`);
-      } catch (reopenError) {
-        logError(`Zabbix API: Failed to reopen host ${host} after monitoring failure:`, reopenError);
-      }
-      
+      // A pre-existing closure or a concurrent reboot may still require this host to stay closed.
+      if (rejectConflict()) return;
       return res.status(500).json({
         error: 'Internal Server Error',
-        message: `Failed to start monitoring for ${host}: ${monitorError.message}`,
+        message: `Failed to start monitoring for ${host}. No reopen was requested. Check LSF and Tower before retrying.`,
         host,
         status: 'failed'
       });

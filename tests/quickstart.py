@@ -20,6 +20,9 @@ def exercise(directory, password, cached):
     env = dict(PATH=os.environ["PATH"], HOME=str(directory), PORT=str(port),
                DATA_DIR=str(directory), LOG_DIR=str(directory / "logs"), SESSION_DB_DIR=str(directory))
     if cached:
+        client_config = directory / 'cli.json'
+        client_config.write_text(json.dumps({"apiEndpoint": base + "/api/execute"}))
+        env.update(LSF_WEBMANAGE_CONFIG=str(client_config), TUI_CLIENT_TOKEN=secrets.token_hex(24))
         env.update(HW_STATE_ENABLED="true", POWER_REPORT_ENABLED="true",
                    HW_STATE_REPORT_DIR=str(directory), POWER_REPORT_DIR=str(directory))
         (directory / "hw_state_20260101_001500.json").write_text(
@@ -47,7 +50,7 @@ def exercise(directory, password, cached):
             if process.poll() is not None:
                 raise RuntimeError("npm start exited before the health check")
             try:
-                api("health")
+                assert api("health")["version"] == json.loads(Path("package.json").read_text())["version"]
                 break
             except error.URLError:
                 time.sleep(0.1)
@@ -66,6 +69,11 @@ def exercise(directory, password, cached):
         api("hw-state/refresh", {}, 503)
         api("power-usage/node001/refresh", {}, 503)
         if cached:
+            cli = ["node", "TUI/bin/manage-cli.js", "monitoring", "status"]
+            status = json.loads(subprocess.check_output(cli + ["--format", "json"], env=env, timeout=20))
+            assert status["sessions"] == []
+            assert status["availabilityMonitor"]["interval"] == 300000
+            assert b"Maintenance sessions: 0" in subprocess.check_output(cli, env=env, timeout=20)
             assert api("hw-state")["summary"]["ok"] == 1
             assert api("power-usage/node001")["power_w"] == 315.5
         else:

@@ -81,7 +81,16 @@ function registerMonitorCommands(program, executeCommand, config) {
           console.error(chalk.red('Status unavailable: ' + status.error));
           return;
         }
-        const active = status.data.sessions.filter(session => hosts.includes(session.host));
+        if (!Array.isArray(status.data?.sessions)) {
+          console.error(chalk.red('Status unavailable: invalid monitoring response.'));
+          return;
+        }
+        const active = status.data.sessions.filter(session => hosts.some(host => {
+          const requested = host.toLowerCase();
+          const reported = session.host.toLowerCase();
+          return requested === reported || (!requested.includes('.') && reported.startsWith(requested + '.')) ||
+            (!reported.includes('.') && requested.startsWith(reported + '.'));
+        }));
         if (!active.length) {
           console.log('No matching active sessions. Check history for the outcome.');
           return;
@@ -94,6 +103,7 @@ function registerMonitorCommands(program, executeCommand, config) {
   program
     .command('monitoring <action>')
     .description('Control host availability monitoring service. Actions: start, stop, status')
+    .option('-f, --format <format>', 'Output format (text or json)')
     .option('-i, --interval <minutes>', 'Check interval in minutes (for start action)', '15')
     .action(async (action, options) => {
       const validActions = ['start', 'stop', 'status'];
@@ -116,9 +126,9 @@ function registerMonitorCommands(program, executeCommand, config) {
       }
 
       if (result.success) {
-        console.log(chalk.green(`✓ Monitoring ${action} completed`));
         console.log(result.output);
       } else {
+        process.exitCode = 1;
         console.error(chalk.red(`Error: ${result.error}`));
       }
     });

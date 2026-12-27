@@ -24,10 +24,13 @@ curl -sS http://127.0.0.1:3001/api/health/ready
 
 ## Scheduler and automation
 
+- **Stale dashboard** — check the last full refresh and compare the affected source with the scheduler. Stale data comes from an earlier successful response. Unavailable means that source has no usable response. Retry GPFS separately.
+- **Cancellation conflict** — reload the session and compare its ID. An older view may refer to an ended or replaced drain. Recheck the automation plan before cancelling.
+- **Duplicate saved aliases** — check failed history and any submitted workflows. Verify the scheduler name and submit only one plan after resolving the conflict.
 - **Empty host or queue view** — run the [LSF probes](LSF-INTEGRATION.md). Check client JSON support, permissions, locale and active cluster. Compare a direct query with the [API](API-REFERENCE.md) response.
 - **Missing GPU data** — test noninteractive SSH and `nvidia-smi` on a listed GPU node. Inspect host keys, DNS, driver availability and timeout errors.
 - **Stalled drain** — check remaining running jobs and last successful poll. Confirm a numeric RUN counter. Suspended work is separate. See [recovery](MONITORING.md#recovery).
-- **No reopen** — check requested flags, workflow ID and final status, callback token, DNS suffix, pending reopen time and `badmin` permissions. Wait for LSF initialization. Never resubmit a reboot solely because a browser request timed out.
+- **No reopen** — check requested flags, workflow ID and read permission, controller TLS trust, final status, DNS suffix, pending reopen time and `badmin` permissions. Check the callback token only for callback delivery. Wait for LSF initialization. Never resubmit a reboot solely because a browser request timed out.
 - **Storage timeout** — compare `sudo -n` permissions, binary paths and node scope with [shell integration](BASH-INTEGRATION.md). Inspect current state before retrying.
 - **Terminal 401** — verify the exact endpoint and shared token. Restart the server after rotation. Use a trusted CA, and check for proxy redirects.
 

@@ -14,6 +14,7 @@ import { executeShellCommand } from '../../src/server/utils/shell.js';
 import {
   adminCloseHost,
   adminOpenHost,
+  getAllHostsStatus,
   getAllQueuesStatus,
   getGpuHosts,
   getHostStatus,
@@ -25,6 +26,15 @@ describe('lsfCommands', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
+
+  it.each([['hosts', getAllHostsStatus], ['queues', getAllQueuesStatus]])(
+    'distinguishes missing %s data from a valid empty list', async (_name, query) => {
+      executeShellCommand.mockResolvedValue('{}');
+      await expect(query()).rejects.toThrow(/RECORDS/);
+      executeShellCommand.mockResolvedValue('{"RECORDS":[]}');
+      await expect(query()).resolves.toEqual([]);
+    }
+  );
 
   it('builds and parses bhosts JSON queries', async () => {
     executeShellCommand.mockResolvedValue(
@@ -80,9 +90,21 @@ describe('lsfCommands', () => {
     expect(result.RECORDS[0].JOBID).toBe('101');
   });
 
-  it.each([undefined, '-', '', '0?'])('rejects an unknown RUN count (%s) during maintenance', async (RUN) => {
-    executeShellCommand.mockResolvedValue(JSON.stringify({ RECORDS: [{ HOST_NAME: 'node003', RUN }] }));
-    await expect(getHostStatus('node003')).rejects.toThrow('invalid RUN');
+  it.each([undefined, null, '-', '', '0?', -1, '1.5', [0], '9007199254740992'])(
+    'rejects invalid maintenance RUN counts (%j)', async (RUN) => {
+      executeShellCommand.mockResolvedValue(JSON.stringify({ RECORDS: [{ HOST_NAME: 'node003', RUN }] }));
+      await expect(getHostStatus('node003')).rejects.toThrow('invalid RUN');
+    }
+  );
+
+  it('requires a single matching LSF host before accepting a zero count', async () => {
+    const row = { HOST_NAME: 'node003', RUN: '0', STATUS: 'closed_Adm' };
+    executeShellCommand.mockResolvedValue(JSON.stringify({ RECORDS: [row, row] }));
+    await expect(getHostStatus('node003')).rejects.toThrow();
+    executeShellCommand.mockResolvedValue(JSON.stringify({ RECORDS: [row] }));
+    await expect(getHostStatus('node002')).rejects.toThrow();
+    await expect(getHostStatus('all')).rejects.toThrow();
+    await expect(getHostStatus('node003.example.org')).resolves.toMatchObject({ running: 0 });
   });
 
   it('maps RUN and MAX fields when getting host status', async () => {

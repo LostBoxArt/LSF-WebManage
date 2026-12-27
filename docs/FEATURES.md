@@ -17,7 +17,7 @@ Edit existing entries in the protected server `.env`, restart the backend and re
 | Power API | `POWER_REPORT_ENABLED=true` | [Power CSV files](POWER.md). Independent of HW State. |
 | GPFS tab and commands | `GPFS_ENABLED=true` | [Spectrum Scale utilities and sudo](BASH-INTEGRATION.md). Overview queries health when enabled. |
 | Live GPU status | `GPU_ENABLED=true` | [GPU query](LSF-INTEGRATION.md) via SSH and `nvidia-smi`. Only queried on demand. |
-| Automatic reboot after drain | `TOWER_ENABLED=true` | [Tower workflow and callbacks](MONITORING.md#tower-workflow). Drain-only monitoring remains available without Tower. |
+| Automatic reboot after drain | `TOWER_ENABLED=true` | [Tower workflow](MONITORING.md#tower-workflow) with launch and job read access. Manual drains work without Tower. |
 | Infrastructure signals | `GRAFANA_INFRA_ENABLED=true` | [Grafana credentials and mappings](ADAPTING.md). This dashboard can display storage metrics without granting GPFS command access. |
 | Notifications | `EMAIL_ENABLED=true` or `WEBHOOK_ENABLED=true` | [Configure either channel or both](NOTIFICATIONS.md). |
 | External monitoring | `ZABBIX_ENABLED=true` | [Zabbix API keys and source policy](ZABBIX-QUICK-START.md). Set `reboot` explicitly on alerts. |
@@ -55,3 +55,9 @@ Review existing `.env` files before switching to this revision. Explicitly enabl
 ## Upgrading from 0.0.7-alpha.3
 
 Old variable names keep working, but prefer the new ones in `.env`: `LOCAL_ADMIN_USERNAME`, `LOCAL_ADMIN_PASSWORD_HASH`, `LSF_WEBMANAGE_URL` (was `MANAGE_BASE`) and, for the terminal client, `LSF_WEBMANAGE_CONFIG`. For reboot through AWX or classic Tower, set `TOWER_API_PREFIX=/api/v2`.
+
+## Upgrading to 0.0.7-alpha.6
+
+LSF-only deployments need no new settings. If Tower is enabled, verify that the service token can read a previously launched workflow under the configured API prefix. The job ID must match the launch result. A callback alone cannot authorize a reopen.
+
+Review scripts that start or cancel drains. Supply JSON booleans for automation choices and pass the displayed session ID when cancelling. Check the [API response rules](API-REFERENCE.md#monitoring-and-logs) and [Zabbix conflict handling](ZABBIX.md#requests-and-outcomes) before enabling retries.

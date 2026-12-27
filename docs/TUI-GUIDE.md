@@ -1,5 +1,14 @@
 # Terminal client manual
 
+## Read monitoring state
+
+```bash
+manage monitoring status
+manage monitoring status --format json
+```
+
+The text summary shows the availability interval in minutes, unavailable host count and maintenance sessions. JSON contains the full API response. Its `availabilityMonitor.interval` is milliseconds. The history can contain operator names and reasons, so keep it in the admin channel.
+
 ## Install and connect
 
 From the checkout root with Node and npm installed:
@@ -31,7 +40,7 @@ For a private CA, add `certificatePath` pointing at its PEM file. Use the final 
 
 ## Read-only commands
 
-The server [feature settings](FEATURES.md) also apply to the terminal client. Skip `check-gpu` unless `GPU_ENABLED=true` and `gpfs` unless `GPFS_ENABLED=true`. Omit `--reboot` unless Tower is enabled and configured.
+The server [feature settings](FEATURES.md) also apply to the terminal client. Skip `check-gpu` unless `GPU_ENABLED=true` and `gpfs` unless `GPFS_ENABLED=true`. Omit `--reboot` unless Tower is enabled and the service can launch workflows and read their status.
 
 ```bash
 manage monitoring status
@@ -64,7 +73,7 @@ Choose **one** operation at a time. The examples are independent.
 | Start availability scans | `manage monitoring start --interval 15` |
 | Generate current reports | `manage reports generate` |
 
-Open and close accept comma-separated names or a quoted range such as `'node[001-003]'`. Monitor takes space-separated names. Without `--no-auto-refresh` the client submits the drain once, then reads status every five seconds by default. `--interval` on monitor-host is in seconds with a five-second minimum. Ctrl+C ends the display only. Check the [maintenance guide](MONITORING.md) before replacing a session or enabling reboot.
+Open and close accept comma-separated names or a quoted range such as `'node[001-003]'`. Monitor takes space-separated names. Without `--no-auto-refresh` the client submits the drain once, then reads status every five seconds by default. `--interval` on monitor-host is in seconds with a five-second minimum. Ctrl+C ends the display only. The display accepts a matching scheduler short name or fully qualified name. Use qualified names if a short name is ambiguous. A repeat request can replace an active drain only with matching automation choices. A reboot or pending reopen cannot be replaced. Check the [maintenance guide](MONITORING.md) before retrying.
 
 For Spectrum Scale, `manage gpfs show_health` defaults to all nodes. Changes require an explicit scope. Use `manage gpfs resolve_event --event EVENT_NAME --nodes node001` only after correcting the underlying cause. `manage gpfs start_gpfs --nodes node001` requests startup. Check the result before repeating any operation.
 

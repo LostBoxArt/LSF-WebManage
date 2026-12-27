@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
   startMonitoringMock,
+  getSessionMock,
   getHostStatusMock,
   adminOpenHostMock,
   adminCloseHostMock,
@@ -10,6 +11,7 @@ const {
   getUserJobStatsMock
 } = vi.hoisted(() => ({
   startMonitoringMock: vi.fn(),
+  getSessionMock: vi.fn(),
   getHostStatusMock: vi.fn(),
   adminOpenHostMock: vi.fn(),
   adminCloseHostMock: vi.fn(),
@@ -53,6 +55,7 @@ vi.mock('../../src/server/utils/labCache.js', () => ({
 
 vi.mock('../../src/server/utils/hostMonitoringManager.js', () => ({
   default: {
+    getSession: getSessionMock,
     startMonitoring: startMonitoringMock
   }
 }));
@@ -72,6 +75,34 @@ import { CommandService } from '../../src/server/services/command.service.js';
 describe('CommandService structured monitor action', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getSessionMock.mockReturnValue(null);
+  });
+
+  it('uses the scheduler identity and drains only once for aliases in the same request', async () => {
+    getHostStatusMock.mockResolvedValue({ hostname: 'node001', status: 'ok' });
+    await new CommandService().executeCommand({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['NODE001.example.org', 'node001'], reason: 'maintenance' }
+    }, 'ops');
+    expect(adminCloseHostMock).toHaveBeenCalledOnce();
+    expect(adminCloseHostMock).toHaveBeenCalledWith('node001', 'maintenance', 'ops');
+    expect(startMonitoringMock).toHaveBeenCalledOnce();
+    expect(startMonitoringMock.mock.calls[0][0]).toBe('node001');
+  });
+
+  it('skips a rebooting host without blocking other hosts in a batch', async () => {
+    getSessionMock.mockImplementation(host => host === 'node001' ? { status: 'rebooting' } : null);
+    getHostStatusMock.mockImplementation(async hostname => ({ hostname, status: 'ok' }));
+    const output = await new CommandService().executeCommand({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['node001', 'node002'], reason: 'maintenance' }
+    }, 'alice');
+
+    expect(adminCloseHostMock).toHaveBeenCalledOnce();
+    expect(adminCloseHostMock).toHaveBeenCalledWith('node002', 'maintenance', 'alice');
+    expect(startMonitoringMock).toHaveBeenCalledOnce();
+    expect(startMonitoringMock.mock.calls[0][0]).toBe('node002');
+    expect(output).toMatch(/node001: .*reboot/i);
   });
 
   it('closes open hosts and starts monitoring via structured payload', async () => {

@@ -17,17 +17,30 @@ function formatOutput(data, format = 'text') {
     return chalk.red(`Error: ${data.error}`);
   }
 
-  const output = typeof data.output === 'string' ? data.output : JSON.stringify(data ?? {}, null, 2);
-  
-  switch (format.toLowerCase()) {
-    case 'json':
-      return formatJson(data);
-    case 'table':
-      return formatTable(output);
-    case 'text':
-    default:
-      return formatText(output);
+  const mode = format.toLowerCase();
+  if (mode === 'json') return formatJson(data);
+
+  // Direct API reads return structured data, unlike the command endpoint.
+  if (data.availabilityMonitor && Array.isArray(data.sessions)) {
+    const { active, interval, lastUnavailableCount } = data.availabilityMonitor;
+    const state = active ? 'active, every ' + interval / 60000 + ' min' : 'stopped';
+    return [
+      'Availability: ' + state,
+      'Unavailable hosts: ' + (lastUnavailableCount ?? 'unknown'),
+      'Maintenance sessions: ' + data.sessions.length,
+      ...data.sessions.map(s => s.host + '  ' + s.status + '  RUN ' + (s.jobCount ?? 'unknown'))
+    ].join('\n');
   }
+  if (Array.isArray(data) && mode === 'table' && data.length &&
+      data.every(row => row && typeof row === 'object' && !Array.isArray(row))) {
+    const fields = Object.keys(data[0]);
+    if (fields.length && data.every(row => fields.every(key => typeof row[key] !== 'object' || row[key] === null))) {
+      return table([fields, ...data.map(row => fields.map(key => row[key] ?? ''))]);
+    }
+  }
+  const output = data.output ?? data.message;
+  if (typeof output !== 'string') return formatJson(data);
+  return mode === 'table' ? formatTable(output) : formatText(output);
 }
 
 /**

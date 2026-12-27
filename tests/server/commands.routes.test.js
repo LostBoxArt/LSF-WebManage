@@ -473,6 +473,17 @@ describe('commands routes', () => {
     expect(executeCommandMock).not.toHaveBeenCalled();
   });
 
+  it('gives recovery guidance for failed monitor requests without exposing server details', async () => {
+    const { app, executeCommandMock } = await buildCommandsApp();
+    executeCommandMock.mockRejectedValueOnce(new Error('backend details'));
+    const response = await request(app).post('/api/execute').send({
+      actionType: 'MONITOR_HOST_STRUCTURED',
+      payload: { hosts: ['node001'], reason: 'inspect' }
+    }).expect(500);
+    expect(response.body.error).toContain('Check LSF');
+    expect(response.body.error).not.toContain('backend details');
+  });
+
   it('rejects a string reboot flag without dispatching a host change', async () => {
     const { app, executeCommandMock } = await buildCommandsApp();
     await request(app).post('/api/execute').send({
@@ -609,6 +620,22 @@ describe('commands routes', () => {
       success: true,
       message: 'Host monitoring started'
     });
+  });
+
+  it.each([undefined, { id: 'replacement' }])('does not cancel a missing or replaced session (%j)', async (current) => {
+    const { app, hostMonitoringManagerMock } = await buildCommandsApp();
+    hostMonitoringManagerMock.getSession.mockReturnValue(current);
+    await request(app).post('/api/stop-host-monitoring')
+      .send({ hostname: 'node001', sessionId: 'original' }).expect(409);
+    expect(hostMonitoringManagerMock.stopMonitoring).not.toHaveBeenCalled();
+  });
+
+  it('cancels the session selected in the console', async () => {
+    const { app, hostMonitoringManagerMock } = await buildCommandsApp();
+    hostMonitoringManagerMock.getSession.mockReturnValue({ id: 'original' });
+    await request(app).post('/api/stop-host-monitoring')
+      .send({ hostname: 'node001', sessionId: 'original' }).expect(200);
+    expect(hostMonitoringManagerMock.stopMonitoring).toHaveBeenCalledWith('node001');
   });
 
   it('cancels monitoring for one host', async () => {

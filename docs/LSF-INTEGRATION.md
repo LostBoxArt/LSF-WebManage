@@ -25,9 +25,11 @@ Use a known staging host. Compare `RECORDS` from the JSON commands with text out
 | `closed_Adm` | Administrative closure. Inspect the reason, operator and maintenance state before reopening. |
 | `closed_Busy` or `closed_Full` | Scheduling thresholds or capacity. Check load and slots before intervening. |
 | `closed_LIM`, `unavail` or `unreach` | Inspect scheduler and host connectivity, then confirm the exact status in LSF. |
-| `RUN` | Running count used for maintenance. Only a valid zero completes a drain. |
+| `RUN` | Running count used for maintenance. Completion requires a valid zero on one matching `closed_Adm` host. |
 | `NJOBS` | Includes work outside the running count. Suspended jobs need separate review. |
 | `MAX` | Configured slot capacity. A utilization ratio is meaningful only with a positive capacity. |
+
+For a drain, the single-host `bhosts` query above must return exactly one matching `RECORDS` entry. The service accepts a nonnegative integer or a string of decimal digits for `RUN`. Missing counters, ambiguous results and a change away from administrative closure cannot trigger a reboot. For fleet and queue queries, a missing `RECORDS` array indicates a failed lookup. An empty array is a valid result.
 
 ## Changes and verification
 

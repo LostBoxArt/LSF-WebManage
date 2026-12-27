@@ -9,11 +9,11 @@ Paths are relative to the installation origin. Use JSON bodies with `Content-Typ
 | `POST /api/auth/login` | Public. Send `username` and `password` strings. On success retain the new `connect.sid` cookie. Bad credentials return 401. Repeated failures can return 429. |
 | `GET /api/auth/check` | Public. Returns `authenticated` and, for a signed-in browser, `username` and `isLocalAdmin`. This checks sessions only. |
 | `POST /api/auth/logout` | Destroys the session and clears the cookie. |
-| `GET /api/health` | Public. Process status, uptime and timestamp. |
+| `GET /api/health` | Public. Process status, running server `version`, uptime and timestamp. Compare `version` with the installed root package after rollout. |
 | `GET /api/health/ready` | Public. 200 ready or 503 degraded. Inspect `checks.logsDir` and `checks.lsf`. Results are cached for ten seconds. |
 | `GET /api/health/notifications` | Channel switches and notification statistics. |
 | `GET /api/health/tower/callback/health` | Public route probe. Does not test Tower credentials. |
-| `POST /api/health/tower/callback` | Requires `X-Callback-Token`. Returns 503 when `TOWER_ENABLED` is not true and 401 for a bad token. See [workflow payloads](MONITORING.md#tower-workflow). |
+| `POST /api/health/tower/callback` | Requires `X-Callback-Token`. Returns 503 when `TOWER_ENABLED` is not true and 401 for a bad token. Callbacks are informational. Reopening requires controller confirmation. See [workflow payloads](MONITORING.md#tower-workflow). |
 
 Use a private cookie jar. This Bash example requires curl and jq and prompts for the password without putting it in command arguments. Run later examples in the same shell before logging out.
 
@@ -76,7 +76,7 @@ The `command` form accepts `check_host_status node001`, `check_host node001`, `c
 | `GET /api/host-monitoring` | `availabilityMonitor` with interval in milliseconds, `monitoringManager` with stats and recent history, and `sessions`. A session includes host, status, jobCount, user, reason, shouldReboot and shouldOpen. |
 | `POST /api/host-monitoring/start` | `{"interval":5}` in **minutes**. Returns `success:false` if already running. |
 | `POST /api/host-monitoring/stop` | Stop availability scans only. |
-| `POST /api/stop-host-monitoring` | `{"hostname":"node001"}` cancels local maintenance tracking for one host. |
+| `POST /api/stop-host-monitoring` | `{"hostname":"node001","sessionId":"monitor_…"}` cancels the displayed session. A stale ID returns 409. Omit the ID only to target the current session. |
 | `GET /api/logs/history` | Recent parsed action entries. |
 | `GET /api/logs/errors` | Filter recent failures with `?limit=50&hours=24`. |
 | `GET /api/logs/stream` | Server-sent events. A `history` event contains the latest 50 entries. Replace the displayed list on update. Also handles `keepalive` every 30 seconds and `error`. Event type is inside the JSON data. |
@@ -130,6 +130,8 @@ Key administration requires local admin privileges, including a trusted TUI toke
 | `POST /api/zabbix/monitor` | Close a host and start tracking. Required `host` and `reason`. Optional `user`, `reboot` and `reopen`. Reboot defaults to the Tower switch. Reopen defaults to true after reboot. By default the request must come from the monitored host's own IP: 403 otherwise, 400 if the host does not resolve. Set `ZABBIX_REQUIRE_HOST_SELF=false` for a central sender ([source policy](ZABBIX.md#choose-the-source-policy)). |
 
 ## Errors and cleanup
+
+HTTP 409 indicates conflicting maintenance settings or a reboot in progress. HTTP 503 can indicate that the service could not verify LSF status before closing. If monitoring fails to start after a close, the service leaves the host closed. Inspect LSF, active sessions and Tower before retrying or reopening manually.
 
 Handle 400 as invalid input, 401 as missing or expired authentication, 403 as a denied request (key administration also returns 403 without a session), 404 as missing data or route, 429 as throttling, 500 as an execution failure and 503 as disabled or degraded service. Check the response body and logs before retrying any change. A client timeout can occur after the scheduler accepted the request.
 

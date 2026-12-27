@@ -16,7 +16,7 @@ bash scripts/test-zabbix-api.sh
 ```
 
 3. Expect health 200, invalid key 403, missing key 401 and status 200. A status response for an unmonitored name is valid. No host has been changed.
-4. Transfer the key through your secret manager. Follow the [webhook setup](ZABBIX-WEBHOOK.md) for a controlled test. Each recipient should have a separate stored key.
+4. Transfer the key through your secret manager. Follow the [webhook setup](ZABBIX-WEBHOOK.md) for a controlled test. Each recipient should have a separate stored key. For an HTTP 409 or 503 on a monitoring request, inspect the plan and scheduler state before retrying. See [requests and outcomes](ZABBIX.md#requests-and-outcomes).
 5. To remove this test key, use the same administrator session:
 
 ```bash

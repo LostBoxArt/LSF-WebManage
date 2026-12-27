@@ -15,6 +15,7 @@
  */
 
 import { executeShellCommand } from './shell.js';
+import { sameLsfHost } from './monitoringPolicy.js';
 import { logDebug, logError } from './logger.js';
 import { quoteHostList, quoteShellArg, validateHostname, validateUsername } from './commandSafety.js';
 
@@ -151,22 +152,26 @@ export const queryBhosts = async (options = {}) => {
  */
 export const getHostStatus = async (hostname) => {
   try {
+    if (!hostname || hostname === 'all') throw new Error('Expected a single LSF host');
     const result = await queryBhosts({
       hosts: hostname,
       fields: ['HOST_NAME', 'STATUS', 'RUN', 'MAX', 'NJOBS'],
       useJson: true
     });
     
-    if (!result.RECORDS || result.RECORDS.length === 0) {
-      throw new Error(`Host ${hostname} not found`);
+    if (!Array.isArray(result.RECORDS) || result.RECORDS.length !== 1) {
+      throw new Error(`Expected one LSF record for ${hostname}`);
     }
-    
+
     const record = result.RECORDS[0];
-    // A missing counter must never signal an empty host to the reboot workflow.
-    if (!/^\d+$/.test(String(record.RUN ?? '').trim())) {
+    if (!sameLsfHost(hostname, record?.HOST_NAME)) throw new Error(`Unexpected LSF host for ${hostname}`);
+    validateHostname(record.HOST_NAME);
+
+    const count = typeof record.RUN === 'string' ? record.RUN.trim() : record.RUN;
+    const running = typeof count === 'string' && /^\d+$/.test(count) ? Number(count) : count;
+    if (!Number.isSafeInteger(running) || running < 0) {
       throw new Error('Missing or invalid RUN count for ' + hostname);
     }
-    const running = Number(record.RUN);
     const max = parseInt(record.MAX, 10) || 0;
     const njobs = parseInt(record.NJOBS, 10) || 0;
     const utilization = max > 0 ? Math.round((running / max) * 100) : 0;
@@ -213,10 +218,10 @@ export const getAllHostsStatus = async (options = {}) => {
       useJson: true
     });
     
-    if (!result.RECORDS) {
-      return [];
+    if (!Array.isArray(result?.RECORDS)) {
+      throw new Error('Missing or invalid RECORDS array from bhosts');
     }
-    
+
     return result.RECORDS.map(record => {
       const running = parseInt(record.RUN, 10) || 0;
       const max = parseInt(record.MAX, 10) || 0;
@@ -670,10 +675,10 @@ export const getAllQueuesStatus = async () => {
       useJson: true
     });
     
-    if (!result.RECORDS) {
-      return [];
+    if (!Array.isArray(result?.RECORDS)) {
+      throw new Error('Missing or invalid RECORDS array from bqueues');
     }
-    
+
     return result.RECORDS.map(queue => {
       const max = parseInt(queue.MAX) || 0;
       const run = parseInt(queue.RUN) || 0;
