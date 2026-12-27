@@ -3,11 +3,15 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
 import { Marked } from 'marked';
+import { embedImages, validateOffline } from './lib/manual.js';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(import.meta.dirname, '..');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root }).toString().trim();
+const commit = fs.existsSync(path.join(root, '.git'))
+  ? execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+  : '';
 const blobBase = `https://github.com/LostBoxArt/LSF-WebManage/blob/v${version}/`;
 
 const groups = [
@@ -36,69 +40,71 @@ const pageId = new Map(pages.map(([file], index) => [file, `p${index}`]));
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Same rule as scripts/check-docs.py, which matches GitHub's anchors for these docs.
 const slug = (text) => text.toLowerCase().replace(/[^\w -]/g, '').replace(/ /g, '-');
-const mime = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 
-const renderMarkdown = (file, id) => {
+const renderMarkdown = (article, file, id) => {
   const dir = path.posix.dirname(file);
   const seen = new Map();
   const resolveLink = (href) => {
-    if (/^[a-z]+:/i.test(href)) return href;
+    if (/^(?:https?:\/\/|mailto:)/i.test(href)) return href;
     const [target, anchor] = href.split('#');
     const repoPath = target ? path.posix.normalize(path.posix.join(dir, target)).replace(/\/$/, '') : file;
     if (pageId.has(repoPath)) return `#${pageId.get(repoPath)}${anchor ? `-${anchor}` : ''}`;
     if (!fs.existsSync(path.join(root, repoPath))) throw new Error(`${file}: broken link ${href}`);
     return blobBase + repoPath + (anchor ? `#${anchor}` : '');
   };
-  const inlineImage = (src) => {
-    const data = fs.readFileSync(path.join(root, dir, src)).toString('base64');
-    return `data:${mime[path.extname(src)]};base64,${data}`;
-  };
   const marked = new Marked({
     renderer: {
-      html({ text }) {
-        return text
-          .replace(/ src="(?![a-z]+:)([^"]+)"/gi, (_, src) => ` src="${inlineImage(src)}"`)
-          .replace(/ href="(?![a-z]+:)([^"]+)"/gi, (_, href) => ` href="${escapeHtml(resolveLink(href))}"`);
-      },
       heading({ tokens, depth, text }) {
         let anchor = slug(text);
         const count = seen.get(anchor) || 0;
         seen.set(anchor, count + 1);
         if (count) anchor += `-${count}`;
         return `<h${depth} id="${id}-${anchor}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
-      },
-      link({ href, title, tokens }) {
-        return `<a href="${escapeHtml(resolveLink(href))}"${title ? ` title="${escapeHtml(title)}"` : ''}>${this.parser.parseInline(tokens)}</a>`;
-      },
-      image({ href, text }) {
-        return `<img src="${inlineImage(href)}" alt="${escapeHtml(text)}">`;
       }
     }
   });
-  return marked.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  // Process the parsed DOM so raw HTML and Markdown follow the same rules.
+  article.innerHTML = marked.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  for (const link of article.querySelectorAll('a[href]')) {
+    link.setAttribute('href', resolveLink(link.getAttribute('href')));
+  }
+  embedImages(article, { root, file, version });
 };
-
-const articles = pages.map(([file, title], index) => {
-  const id = pageId.get(file);
-  const body = file.endsWith('.md')
-    ? renderMarkdown(file, id)
-    : `<h1>${escapeHtml(title)}</h1><pre>${escapeHtml(fs.readFileSync(path.join(root, file), 'utf8'))}</pre>`;
-  const number = String(index + 1).padStart(2, '0');
-  const back = index ? '<a href="#p0">Return to manual index</a>' : '';
-  return `<article id="${id}"><div class="meta">LSF-WebManage &nbsp; / &nbsp; ${number} &nbsp; / &nbsp; ${file}</div>${body}${back}</article>`;
-});
 
 const nav = groups.map(([name, entries]) =>
   `<h3>${name}</h3>${entries.map(([file, title]) => `<a href="#${pageId.get(file)}">${title}</a>`).join('')}`).join('');
 
 const css = fs.readFileSync(path.join(root, 'scripts/manual.css'), 'utf8').trim();
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LSF-WebManage · Administration manual · ${version}</title><style>${css}</style></head><body><nav><strong>LSF-WebManage</strong><small>${version} &nbsp; / &nbsp; ${commit}</small>${nav}</nav><main>${articles.join('')}</main></body></html>\n`;
+const dom = new JSDOM(`<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>LSF-WebManage · Administration manual · ${version}</title><style>${css}</style>
+</head><body><nav><strong>LSF-WebManage</strong><small>${[version, commit].filter(Boolean).join(' &nbsp; / &nbsp; ')}</small>${nav}</nav><main></main></body></html>`);
+const { document } = dom.window;
+const main = document.querySelector('main');
+pages.forEach(([file, title], index) => {
+  const article = document.createElement('article');
+  article.id = pageId.get(file);
+  if (file.endsWith('.md')) {
+    renderMarkdown(article, file, article.id);
+  } else {
+    article.innerHTML = `<h1>${escapeHtml(title)}</h1><pre>${escapeHtml(fs.readFileSync(path.join(root, file), 'utf8'))}</pre>`;
+  }
+  const number = String(index + 1).padStart(2, '0');
+  article.insertAdjacentHTML('afterbegin', `<div class="meta">LSF-WebManage &nbsp; / &nbsp; ${number} &nbsp; / &nbsp; ${file}</div>`);
+  if (index) article.insertAdjacentHTML('beforeend', '<a href="#p0">Return to manual index</a>');
+  main.append(article);
+});
 
-const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
-const missing = [...new Set([...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]))].filter((target) => !ids.has(target));
+validateOffline(document);
+const targets = [...document.querySelectorAll('a[href^="#"]')].map((link) => link.getAttribute('href').slice(1));
+const missing = [...new Set(targets)].filter((target) => !document.getElementById(target));
 if (missing.length) throw new Error(`Manual has links to missing anchors: ${missing.join(', ')}`);
 
 const outDir = path.join(root, 'dist-manual');
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'Manual.html'), html);
-console.log(`Wrote dist-manual/Manual.html (${pages.length} pages, ${version}, ${commit})`);
+fs.writeFileSync(path.join(outDir, 'Manual.html'), dom.serialize() + '\n');
+console.log(`Wrote dist-manual/Manual.html (${pages.length} pages, ${[version, commit].filter(Boolean).join(', ')})`);

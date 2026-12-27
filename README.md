@@ -157,7 +157,7 @@ The [architecture guide](docs/ARCHITECTURE.md) explains the boundaries. The [sit
 
 ## Documentation
 
-Start at the [manual index](docs/README.md), or download `Manual.html` from a [release](https://github.com/LostBoxArt/LSF-WebManage/releases) for an offline copy of every guide.
+Start at the [manual index](docs/README.md), or download `Manual.html` from the [releases page](https://github.com/LostBoxArt/LSF-WebManage/releases). From alpha.6 onward, the single file includes every guide, screenshot and style. You can read and navigate it without a network connection. External links open only when you select them.
 
 ## Contributing and security
 

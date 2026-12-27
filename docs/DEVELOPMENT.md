@@ -30,6 +30,7 @@ npm audit --omit=dev --audit-level=high
 npm audit --prefix TUI --omit=dev --audit-level=high
 npm run test:ci
 npm run build
+npm run build:manual
 python3 -m py_compile scripts/*.py scripts/lib/*.py
 python3 scripts/check-docs.py
 for script in bash/*.sh TUI/install.sh scripts/*.sh; do bash -n "$script" || exit 1; done
@@ -39,5 +40,13 @@ node TUI/bin/manage-cli.js --help
 `npm run test:ci` runs lint and Vitest coverage. Use `npm test -- tests/server/lsf-commands.test.js` for a focused run or `npm run test:watch` while editing. The build runs TypeScript project compilation and Vite. See [test scope](../tests/README.md) and [CI](../.github/workflows/ci.yml).
 
 Review `git status --short` and `git diff --check`. Commit source, manuals and intentional lockfile changes only. Follow the [staging checklist](STAGING-CHECKLIST.md) before deploying.
+
+## Offline manual
+
+After `npm ci`, run `npm run build:manual` to write `dist-manual/Manual.html`. Open that file directly in a browser. All guides, navigation, screenshots and styles work without a server or network connection. Links to external sites and source files still require a connection when followed.
+
+Store figures in `docs/images/` and reference them relative to the guide. The builder embeds local images, converts GitHub Actions and Shields.io badges to text, and rejects other remote images and external stylesheets. Give each badge meaningful alt text. Run `npm test -- tests/manual.test.js` after changing the builder. CI also builds the complete manual and checks internal links.
+
+## Publishing
 
 To publish a release, bump both package versions, date the changelog entry, commit and tag `v<version>`. Then attach `git archive --format=zip --prefix=LSF-WebManage-<version>/ -o LSF-WebManage-<version>.zip v<version>` and `dist-manual/Manual.html` from `npm run build:manual` at the tag. For service installation use [the Linux guide](INSTALLATION.md).

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning once it leaves alpha.
 
+## [Unreleased]
+
+- The manual generator embeds local images and replaces online badges with text. The build rejects remote dependencies. The alpha.6 release attachment was refreshed without changing its source archive.
+
 ## [0.0.7-alpha.6] - 2026-12-27
 
 - `GET /api/health` reports the server version. Updated the terminal client dependency lock and refreshed Vite, jsdom and their dependencies.
